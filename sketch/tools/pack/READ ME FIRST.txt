@@ -23,7 +23,7 @@ If it won't open
 
 Updating
 
-Close the Claude Office window, download the new zip, extract it and open the new one. If it offers to update the mod, click "Update". Then you can delete the old folder. Your settings are kept.
+Close the Claude Office window, download the new zip, extract it and open the new one. Windows may show the blue window again: "More info", then "Run anyway". If it offers to update the mod, click "Update". If you don't see that button, press Esc and open "Connect to Claude": it's there. Then you can delete the old folder. Your settings are kept.
 
 If you don't want it anymore
 

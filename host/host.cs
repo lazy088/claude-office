@@ -1,7 +1,7 @@
-﻿// 打开实时：开一个独立的窗口放这个世界。在本机收小模组送来的消息，转给窗口；你在窗口里答的题、说的话，转给小模组。
+﻿// Claude Office.exe：开一个独立的窗口放这个世界。在本机收小模组送来的消息，转给窗口；你在窗口里答的题、说的话，转给小模组。
 //
 // 只听 127.0.0.1，别的电脑连不进来。消息只从手上过一下：不存盘，不联网，内容也不看。窗口关了，它跟着退出。
-// 硬盘上的东西，替窗口读的有三样：窗口里要摆的图片；你点了"预览"的那个文件；客户端自己存的会话单子（只取名字、文件夹、编号和上下级），会话牌靠它列全。
+// 硬盘上的东西，替窗口读的有四样：窗口里要摆的图片；她发来的视频、音频，要放的那一段；你点了"预览"的那个文件；客户端自己存的会话单子（只取名字、文件夹、编号和上下级），会话牌靠它列全。
 //
 // 钥匙有两把，每次打开都换新的：
 //   key   给小模组：送消息、取信。写在你用户文件夹里的一个小文件里，关掉就删
@@ -17,6 +17,7 @@
 //        POST /keep            你写到一半的字，替你拿着。GET 是取回去：窗口崩了重开、刷新了，接着写
 //        POST /bye             页面要走了：是你关的、刷新的，不是崩的
 //        GET  /pic?p=路径      看过的图（只给图片）
+//        GET  /media?p=路径    她发来的视频、音频（只给这两种）。页面要哪一段给哪一段
 //        GET  /read?p=路径     你点开预览的那个文件（只给文字，太长的只给开头）
 //        GET  /sessions        客户端里都有哪些会话，没在跑的也算
 //        POST /visit?s=会话    请客户端把这个会话翻出来
@@ -53,6 +54,7 @@ static class Host
     const int BodyMax = 6 * 1024 * 1024;        // 一次最多收这么多
     const int HeldMax = 24 * 1024 * 1024;       // 窗口一直不取，最多替它攒这么多字；再多就断开，等它回来重新要一份
     const int PicMax = 20 * 1024 * 1024, TextMax = 256 * 1024;      // 文字只给开头这么多
+    const int ClipMax = 1024 * 1024;            // 视频、音频一趟最多给这么多
     const int LetterMax = 256 * 1024;           // 一封信最多这么大
     const int HoldSec = 20, TellSec = 8;        // 取信那趟没信时挂这么久；信这么久没人来取就撤回
     const int TicketSec = 15;                   // 票头一回用过以后，再认这么久：Edge 偶尔会自己重开一遍，同一个网址就载入两次
@@ -324,7 +326,7 @@ static class Host
             res.Headers["Cache-Control"] = "no-store"; res.Headers["X-Content-Type-Options"] = "nosniff"; res.Headers["Referrer-Policy"] = "no-referrer";
             string me = "127.0.0.1:" + port;
             if (q.UserHostName != me || (from != null && from != "http://" + me)) { res.StatusCode = 403; return; }        // 别的网页连过来的，一律不理
-            string site = q.HttpMethod == "GET" ? q.Headers["Sec-Fetch-Site"] : null;                                      // 别的网页拿"取图、取脚本"来试的，不带 Origin，浏览器会在这里写明是别处来的
+            string site = q.HttpMethod == "GET" || q.HttpMethod == "HEAD" ? q.Headers["Sec-Fetch-Site"] : null;      // 别的网页拿"取图、取脚本"来试的，不带 Origin，浏览器会在这里写明是别处来的
             if (site != null && site != "same-origin" && site != "none") { res.StatusCode = 403; return; }
             if (q.HttpMethod == "GET" && (path == "/" || path == "/index.html")) { Index(res); return; }
             // 页面自己的东西：src 是我们的代码，lib 是三维库和字体，hero 是主角的模型。每一段都得是字母、数字或 @ 开头，写不出"上一层"来
@@ -352,6 +354,7 @@ static class Host
             else if (path == "/keep") { Send(res, "application/json", Utf8.GetBytes("{\"fell\":" + (fell ? "true" : "false") + ",\"kept\":" + kept + "}")); fell = false; }
             else if (path == "/bye" && q.HttpMethod == "POST") left = true;
             else if (path == "/pic") Pic(res, Wanted(q));
+            else if (path == "/media") Media(q, res, Wanted(q));
             else if (path == "/read") Words(res, Wanted(q));
             else if (path == "/show" && q.HttpMethod == "POST") Show(res, Wanted(q));
             else if (path == "/open" && q.HttpMethod == "POST") Open(res, q.QueryString["u"]);
@@ -378,7 +381,7 @@ static class Host
         string once = Random(16), html = File.ReadAllText(Path.Combine(root, "sketch", "index.html"), Utf8);
         html = Regex.Replace(Regex.Replace(html, "<title>.*?</title>", "<title>" + Title + "</title>"), "<script(?=[ >])", "<script nonce=\"" + once + "\"");
         res.Headers["Content-Security-Policy"] = "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-            + "; script-src 'nonce-" + once + "' 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:"
+            + "; script-src 'nonce-" + once + "' 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self'"
             + "; connect-src 'self' data: blob:";
         Send(res, "text/html", Utf8.GetBytes(html));
     }
@@ -484,9 +487,35 @@ static class Host
 
     static void Pic(HttpListenerResponse res, string path)
     {
-        string type; path = Real(path);
+        string type; try { type = Real(path); } catch (Exception) { type = null; }      // 转过码的中文一个字占九个，容易超过 Windows 的长度上限：超了也当没找到
+        path = type ?? (path.Contains("%") ? Real(Uri.UnescapeDataString(path)) : null);      // 文档里的空格、中文常写成 %20、%E4 这样：照原样找不到，还原了再找一次
         if (path == null || !Pics.TryGetValue(Path.GetExtension(path).ToLowerInvariant(), out type) || new FileInfo(path).Length > PicMax) { res.StatusCode = 404; return; }
         Send(res, type, File.ReadAllBytes(path));
+    }
+
+    // 视频、音频。认哪些后缀，照客户端的来。不整个读进来：页面要哪一段给哪一段，拖到哪儿就从哪儿接着放。
+    // 一趟最多给 ClipMax 这么多，剩下的它自己再来要：浏览器和一个网址同时只连六条线，几个视频要是各占着一条不放，你说的话就送不出去了
+    static readonly Dictionary<string, string> Clips = new Dictionary<string, string> { { ".mp4", "video/mp4" }, { ".m4v", "video/mp4" }, { ".mov", "video/mp4" }, { ".webm", "video/webm" }, { ".ogv", "video/ogg" }, { ".mp3", "audio/mpeg" }, { ".m4a", "audio/mp4" }, { ".aac", "audio/aac" }, { ".wav", "audio/wav" }, { ".flac", "audio/flac" }, { ".opus", "audio/ogg" }, { ".ogg", "audio/ogg" }, { ".oga", "audio/ogg" } };
+
+    static void Media(HttpListenerRequest q, HttpListenerResponse res, string path)
+    {
+        string type; path = Real(path);
+        if (path == null || !Clips.TryGetValue(Path.GetExtension(path).ToLowerInvariant(), out type)) { res.StatusCode = 404; return; }
+        using (var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        {
+            long all = f.Length, from = 0, to = all - 1; var want = Regex.Match(q.Headers["Range"] ?? "", @"^bytes=(\d{1,18})-(\d{0,18})$|^bytes=-(\d{1,18})$");
+            res.Headers["Accept-Ranges"] = "bytes"; res.ContentType = type;
+            if (want.Success)
+            {
+                if (want.Groups[3].Success) from = Math.Max(0, all - long.Parse(want.Groups[3].Value));
+                else { from = long.Parse(want.Groups[1].Value); if (want.Groups[2].Value != "") to = Math.Min(to, long.Parse(want.Groups[2].Value)); }
+                if (from > to) { res.StatusCode = 416; res.Headers["Content-Range"] = "bytes */" + all; return; }
+                to = Math.Min(to, from + ClipMax - 1); res.StatusCode = 206; res.Headers["Content-Range"] = "bytes " + from + "-" + to + "/" + all;
+            }
+            long left = to - from + 1; res.ContentLength64 = left; f.Position = from; var b = new byte[128 * 1024]; int k;
+            try { while (left > 0 && (k = f.Read(b, 0, (int)Math.Min(b.Length, left))) > 0) { res.OutputStream.Write(b, 0, k); left -= k; } }
+            finally { if (left > 0) res.Abort(); }                     // 她正重新导出这个文件，读着读着变短了；盘拔了：说好的没给够，当场断开，不然这条线一直占着
+        }
     }
 
     // 输出内容里的文字，照原样递过去，是什么编码由页面认。先对名字，再开文件：点开头的（里头多半是钥匙）、我们自己那个小文件，都不给。

@@ -24,6 +24,9 @@ type World = {
   mail?: 'old' | 'empty' | 'single' // 取信那趟：old 是旧版的窗口，不认识；empty 是一去就空着手回来；single 是客户端同时只让连一趟，取信挂着，别的就都等着
   status?: string // 她在忙还是闲着
   cards?: { [file: string]: string } // 客户端给工作流里的智能体存的小卡片
+  api?: unknown // 同一段对话，接口的写法：一次回复是合在一起的
+  unbound?: boolean // 客户端刚重开，会话还没绑好：编号问得到，对话读不出
+  slow?: Promise<void> // 取上回的账很慢，要等这个
 }
 
 const machine = (on: On, world: World = {}, past: unknown[] = []) => {
@@ -36,6 +39,7 @@ const machine = (on: On, world: World = {}, past: unknown[] = []) => {
   const naps: { at: number; wake: () => void }[] = []
   const nap = (ms: number) => new Promise<void>(wake => naps.push({ at: now + ms, wake }))
   let looks = 0
+  let asApi = 0 // 换成"接口的写法"读过几遍
   const clock = mock.clock(on)
   on('session.start', ($, e) => ({ cwd: e.cwd }))
   on('session.end', ($, e) => ({ sessionId: e.sessionId }))
@@ -45,7 +49,12 @@ const machine = (on: On, world: World = {}, past: unknown[] = []) => {
   on('session.version', () => ({ value: { version: '2.1.354' } }) as any)
   on('session.info', () => ({ value: { transcriptPath: world.cards === undefined ? '' : 'C:\\logs\\sid-1.jsonl', ...(world.status !== '说不上' && { state: { status: world.status ?? 'busy' } }) } }) as any)
   on('session.usage', () => ({ value: { startedAt: 0, context: { tokens: 5, window: 10 }, rateLimits: [] } }) as any)
-  on('session.messages', ($, e: any) => ({ value: e.last ? past.slice(-e.last) : past }) as any)
+  on('session.messages', ($, e: any) => {
+    if (world.unbound) throw new Error('no session is bound in this process')
+    if (e.as === 'api') asApi += 1
+    if (e.as === 'api') return { value: world.api ?? [] } as any
+    return { value: e.last ? past.slice(-e.last) : past } as any
+  })
   on('session.redact', ($, e: any) => ({ value: e.text.replaceAll(ODD, '[REDACTED]') }) as any)
   on('agent.list', () => ({ value: [] }) as any)
   on('env.get', ($, e: any) => ({ value: e.name === 'USERPROFILE' ? 'C:/Users/me' : undefined }) as any)
@@ -100,7 +109,7 @@ const machine = (on: On, world: World = {}, past: unknown[] = []) => {
       await clock.advance(1000)
     }
   }
-  return { clock, world, posts, trips, send, pass, lines, of: (e: string) => lines().filter(l => l.e === e).map(l => l.d), looks: () => looks, cardsAsked, cardsRead }
+  return { clock, world, posts, trips, send, pass, lines, of: (e: string) => lines().filter(l => l.e === e).map(l => l.d), looks: () => looks, asApi: () => asApi, cardsAsked, cardsRead }
 }
 
 const BEGIN = { cwd: 'C:/work', surface: 'desktop', isInteractive: true } as const
@@ -473,6 +482,94 @@ describe('现在的样子', () => {
     expect(of('tool.done').map((d: any) => d.tool)).toEqual(['mcp__ccd_turn__update_plan', 'mcp__ccd_turn__wrap_up'])
     expect(of('history')[0].rows.find((r: any) => r.tool === 'Write').input.content.endsWith('…[共 6000 字，2000 行]')).toBe(true)
   })
+
+  test('旧记录里的待办：你最近一回开口以前动的，标明是以前的；那以后动的不标', async ($, on) => {
+    const plan = (id: string, input: object) => ({ tool: 'mcp__ccd_turn__update_plan', tool_use_id: id, input, text: 'ok' })
+    const { clock, of } = machine(on, { note: NOTE }, [
+      { role: 'user', text: '第一件', toolUses: [] },
+      { role: 'assistant', text: '好', toolUses: [plan('toolu_1', { items: [{ content: '甲', status: 'in_progress' }] })] },
+      { role: 'user', text: '<task-notification>\n<status>completed</status>\n</task-notification>', toolUses: [] },
+      { role: 'assistant', text: '', toolUses: [plan('toolu_2', { advance: true })] },
+      { role: 'user', text: '第二件', toolUses: [] },
+      { role: 'assistant', text: '好', toolUses: [plan('toolu_3', { items: [{ content: '乙', status: 'in_progress' }] })] },
+    ])
+    await $.session.start(BEGIN)
+    await clock.advance(4000)
+    expect(of('tool.done').map((d: any) => [d.id, d.isOld])).toEqual([['toolu_1', true], ['toolu_2', true], ['toolu_3', undefined]])
+  })
+
+  // 真客户端里量过的样子：一次回复叫了三样，旧记录里拆成三条，先做完的结果夹在中间
+  const three = () => {
+    const did = (id: string, tool: string, input: object = {}) => ({ role: 'assistant', text: '', toolUses: [{ tool, tool_use_id: id, input, text: 'ok', result: {} }] })
+    const back = (id: string) => ({ role: 'user', text: '', toolUses: [], toolResults: [{ tool_use_id: id, text: 'ok' }] })
+    const past = [
+      { role: 'user', text: '看看', toolUses: [] },
+      did('t1', 'Bash'), did('t2', 'SendUserFile', { files: ['a.png'] }), back('t2'), did('t3', 'AskUserQuestion'), back('t1'), back('t3'),
+      did('t4', 'SendUserFile', { files: ['b.png'] }), back('t4'), did('t5', 'Bash'), back('t5'),
+    ]
+    const call = (...ids: string[]) => ({ role: 'assistant', content: [{ type: 'text', text: '好' }, ...ids.map(id => ({ type: 'tool_use', id, name: 'x', input: {} }))] })
+    const api = [{ role: 'user', content: [{ type: 'text', text: '看看' }] }, call('t1', 't2', 't3'), { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1' }] }, call('t4'), { role: 'user', content: [] }, call('t5')]
+    return { past, api }
+  }
+
+  // 真客户端里量过的先后：重开一个会话，先来 classic.SessionStart，那时对话还读不出来；几十毫秒后 session.start 来了才读得到
+  test('客户端关掉重开：头一声来得太早，读不出旧记录的，等下一声再备，不当成没有', async ($, on) => {
+    const { clock, of, world } = machine(on, { note: NOTE, unbound: true }, three().past)
+    on('classic.SessionStart', () => ({}))
+    await $.classic.SessionStart({ source: 'resume', session_title: '接着干' } as any)
+    await clock.advance(50)
+    world.unbound = false
+    await $.session.start(BEGIN)
+    await clock.advance(4000)
+    expect(of('history').length).toBe(1)
+    expect(of('history')[0].rows.filter((r: any) => r.who === 'do').length).toBe(5)
+    expect(of('past').filter((d: any) => d.on)[0].title).toBe('接着干')
+  })
+
+  test('一直读不出旧记录的：只当没有，照样连得上，后面的照送', async ($, on) => {
+    const { clock, of } = machine(on, { note: NOTE, unbound: true }, three().past)
+    on('classic.SessionStart', () => ({}))
+    on('prompt.submit', ($, e) => ({ text: e.text }) as any)
+    await $.classic.SessionStart({ source: 'resume' } as any)
+    await $.session.start(BEGIN)
+    await clock.advance(4000)
+    await $.prompt.submit({ text: '在吗', wait: false, origin: { kind: 'composer' } } as any)
+    await clock.advance(4000)
+    expect(of('history')).toEqual([])
+    expect(of('prompt.submit').map((d: any) => d.text)).toEqual(['在吗'])
+  })
+
+  test('旧记录里发过文件的：哪几样是一口气叫的，说得出来；单独叫的不标', async ($, on) => {
+    const { past, api } = three()
+    const { clock, of } = machine(on, { note: NOTE, api }, past)
+    await $.session.start(BEGIN)
+    await clock.advance(4000)
+    const did = of('history')[0].rows.filter((r: any) => r.who === 'do')
+    expect(did.map((r: any) => r.tool)).toEqual(['Bash', 'SendUserFile', 'AskUserQuestion', 'SendUserFile', 'Bash'])
+    const lots = did.map((r: any) => r.lot)
+    expect(lots[0]).toBeGreaterThan(0)
+    expect(lots.slice(0, 3).every((n: number) => n === lots[0])).toBe(true)
+    expect(lots.slice(3)).toEqual([undefined, undefined])
+  })
+
+  test('没发过文件的，不去多读那一遍；读不到、读回来的认不得，就当不知道，别的照送', async ($, on) => {
+    const { past, api } = three()
+    const plain = machine(on, { note: NOTE, api }, past.filter(row => !row.toolUses.some((use: any) => use.tool === 'SendUserFile')))
+    await $.session.start(BEGIN)
+    await plain.clock.advance(4000)
+    expect(plain.asApi()).toBe(0)
+    expect(plain.of('history')[0].rows.filter((r: any) => r.who === 'do').length).toBe(3)
+  })
+
+  for (const [name, api] of [['空的', []], ['说不给', { deny: '不行' }], ['缺胳膊少腿', [{ role: 'assistant' }, { role: 'assistant', content: [{ type: 'tool_use' }, { type: 'tool_use' }] }]]] as [string, unknown][])
+    test(`那一遍读回来是${name}：不标，别的照送`, async ($, on) => {
+      const { clock, of } = machine(on, { note: NOTE, api }, three().past)
+      await $.session.start(BEGIN)
+      await clock.advance(4000)
+      const did = of('history')[0].rows.filter((r: any) => r.who === 'do')
+      expect(did.length).toBe(5)
+      expect(did.every((r: any) => r.lot === undefined)).toBe(true)
+    })
 
   test('装上之前的有上限：从最近的往回补，补满为止', async ($, on) => {
     const { clock, of } = machine(on, { note: NOTE }, Array.from({ length: 240 }, (_, n) => ({ role: n % 2 ? 'assistant' : 'user', text: `${n} ${'字'.repeat(3900)}`, toolUses: [] })))

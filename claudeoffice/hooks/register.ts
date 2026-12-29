@@ -33,7 +33,7 @@ export const register: Register = on => {
 
   // 开头、清空重来：会话号换了就从头记；客户端肯给标题就用
   on('classic.SessionStart', ($, e, next) => {
-    void check($).then(() => titled(e.session_title))
+    void check($, true).then(() => titled(e.session_title))
     return next(e)
   })
 

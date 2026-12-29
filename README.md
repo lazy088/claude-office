@@ -4,7 +4,9 @@ English · [中文](README.zh-CN.md)
 
 **Walk into a little 3D office and watch an anime-style Claude act out, live, what Claude Code is doing on your computer.**
 
-![She edits a file at her desk. The code is on the big screen behind her, and helpers fill the desks by the windows](docs/img/door.jpg)
+[![Clips from the trailer: open Claude, type a task, and fly into the office, where she writes code, calls in helpers, asks you a question, and dozes off when the limit runs out](docs/img/trailer.webp)](https://x.com/Liziyue0808/status/2137608247603593341)
+
+▶ Full trailer, 1:13: [X](https://x.com/Liziyue0808/status/2137608247603593341) · [Bilibili](https://www.bilibili.com/video/BV1VJ2wzcEyJ/) · [Douyin](https://www.douyin.com/video/7724400560341863706) (the last two are in Chinese)
 
 Give Claude a task in the Code tab of the Claude desktop app, and she gets to work: reading files, writing code, running commands, calling in helpers. When she has a question, walk up to her and answer it. When you want to say something, say it there. The office opens in its own window, and the Claude app keeps working as usual.
 
@@ -18,13 +20,16 @@ The code is open source (MIT). The main character's model is CC BY-NC-SA 4.0, so
 | --- | --- |
 | Thinking, reading files, writing code, running commands, searching the web | She works behind her big ring-shaped desk, and wanders over to the window when she has to think for a while. The screen behind her shows the file she's reading, the code she's writing, the command she's running |
 | Starting subagents | A clawd (Claude Code's little mascot) walks in and takes a desk. Its name and what it's doing float over its head. When it's done, it gets a green check and the time it took. There are fifteen desks |
-| The to-do list | The whiteboard by the big screen |
+| The to-do list | The whiteboard by the big screen. It matches the app's list item for item. When the app puts the list away, usually at the end of a turn, the board is wiped clean and `T` has nothing to show |
 | Asking you a question | A bubble over her head. Walk up, press `E`, and pick an answer or write your own |
 | Waiting for approval, or a plan is ready | She holds up a sheet and waits. You approve these in the Claude app |
-| Finishing a turn | Walk over to read the summary, with a list of the files she changed. Documents and web pages she wrote, and any file she hands you, are on her desk. Images and most text files open right there. For anything else, you can open the folder it's in |
+| Finishing a turn | Walk over to read the summary, with a list of the files she changed. Documents and web pages she wrote, and any file she hands you, are on her desk. Images, video, audio and most text files open right there. For anything else, you can open the folder it's in |
+| Sending you pictures, video or audio | Walk up to her, and they're right there in the conversation. Click a picture to enlarge it, or a clip to play it |
 | Background commands | A slot lights up in the vending machine, and a can drops out when it's done |
 | Usage | Stamina, at the top right. When you hit your limit she dozes off, and wakes up when it resets |
 | Several sessions | Press `Tab` for the overview. It lists the sessions on this computer that you haven't archived. Click one to switch. Click a gray one marked "Not connected" to open it in the Claude app |
+
+![She edits a file at her desk. The code is on the big screen behind her, and helpers fill the desks by the windows](docs/img/door.jpg)
 
 ![She looks up from her desk with a question. The answers are listed next to her, and the first one is picked](docs/img/ask.jpg)
 
@@ -53,7 +58,7 @@ Then:
 
 You only install it once. Next time, just double-click `Claude Office`. When you've seen enough, press `Esc` to free the mouse and close the window.
 
-To update, close the Claude Office window, download the new zip, extract it and open the new one. If it offers to update the mod, click "Update". Then you can delete the old folder. Your settings are kept.
+To update, close the Claude Office window, download the new zip, extract it and open the new one. Windows may show the blue warning again: "More info", then "Run anyway". If it offers to update the mod, click "Update". If you don't see that button, press `Esc` and open "Connect to Claude": it's there. Then you can delete the old folder. Your settings are kept.
 
 The office only sees Code tab sessions that run on this computer. Regular chats, Cowork, and sessions in the cloud, in WSL or over SSH don't show up. Sessions in a terminal or an editor haven't been tried yet.
 
@@ -61,7 +66,7 @@ If you install it partway through a conversation, or restart Claude, the office 
 
 ## Controls
 
-Click anywhere in the window to walk in. The pointer disappears, and moving the mouse looks around. When you're near something you can use, a hint shows at the bottom right.
+Click anywhere in the window to walk in. The pointer disappears, and moving the mouse looks around. When you're near something you can use, a hint shows at the bottom right. Whenever the pointer is out, it's a little orange hand. You can switch back to the system one in the menu, under Settings.
 
 | Key | What it does |
 | --- | --- |
@@ -91,7 +96,7 @@ It opens in English, or in Chinese if your Windows is in Chinese. You can switch
 
 ## Safety and privacy
 
-- **What it can see**: what you and Claude say, the tools she uses and what they return (files she reads, command output), to-dos and usage, and the titles and folders of the sessions you have on this computer. Keys and passwords it recognizes are masked before they're sent, but it can miss some. Images, and files you open with Preview, are read straight from your disk and aren't masked at all.
+- **What it can see**: what you and Claude say, the tools she uses and what they return (files she reads, command output), to-dos and usage, and the titles and folders of the sessions you have on this computer. Keys and passwords it recognizes are masked before they're sent, but it can miss some. Images, video and audio, and any files you open with Preview, are read straight from your disk and aren't masked at all.
 - **Where it goes**: only to the Claude Office window on your own computer. Claude Office doesn't send it online or save it to disk. One exception: if the window crashes, Edge saves a crash report that may contain parts of your conversation, and may send it to Microsoft. [Details](docs/what-it-leaves.md#where-your-conversations-go).
 - **What it can do on your behalf**: it passes on what you say and answer in the window. If you click a session that isn't connected, it asks the Claude app to open it. Nothing else: it never approves anything for you, and it doesn't change the Claude app.
 - **Does it use up your plan?** Watching is free. Talking and answering count toward your Claude usage, just like typing in the app.
@@ -109,6 +114,8 @@ A separate page covers which folders it creates, what it connects to, and how to
 - **She doesn't move.** The usual reason: you haven't started a new session since installing the mod. If that's not it, press `Esc` and open "Connect to Claude". It lists what to check.
 - **A session says "Not connected".** Click it, and the Claude app opens that session. Say something there and it connects, and the office switches to it by itself. It waits up to five minutes; after that, click it again. Still not connected? It was probably open before you installed the mod: type `/reload-plugins` in it, or start a new one.
 - **The bottom left says "Live · view only".** That session still uses the old mod. Press `Esc`, open "Connect to Claude", and click "Update" if it's there. If it isn't, the new one is already installed: give it half a minute. If nothing changes, start a new session.
+- **The view bobs as you walk, and it makes you dizzy.** Press `Esc`, open Settings, and set "Head bob" to Light or Off.
+- **A video or audio clip she sent won't play and is just a small bar.** The browser probably doesn't support that format. Click the bar to open the file's folder, and try another player. If it says "Couldn't find this file", the file has been moved, renamed or deleted.
 - **It stutters.** When your computer struggles, it switches to the power saver graphics by itself. You can also switch in Settings.
 - **You set a proxy through environment variables (`HTTPS_PROXY` and the like) and nothing connects.** Add `127.0.0.1` to the `NO_PROXY` environment variable, then quit Claude completely and open it again. If you only run a proxy app and never set those variables, this probably isn't the cause.
 - **The "Changed … files" numbers don't match the app.** After a very long turn, the app may count only the later part at first and fill in the rest later. When several commands change files at the same time, it leaves out the line counts. The office always counts the whole turn.

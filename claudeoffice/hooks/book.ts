@@ -313,14 +313,31 @@ const COMMAND = /^<command-(?:name|message)>/
 const inTag = (text: string, tag: string) => new RegExp(`<${tag}>([^]*?)</${tag}>`).exec(text)?.[1]?.trim() ?? ''
 const isPlan = (tool: string) => /__update_plan$|^TodoWrite$/.test(tool)
 
-// 一条旧消息拆成几行：谁说了什么、做了什么。写成什么样，由世界那边定
-const rowsOf = ({ role, text, toolUses }: SessionMessage, max: number): Json[] => {
+// 她一口气叫了好几样的时候，旧记录里是一样一条，中间还夹着先做完的结果，看不出哪几样是一批。
+// 平时用不着分。只有给你发过文件的要分清：客户端会把文件挪到这一批的最后，图才排在那道题下面。
+// 换成"接口的写法"再读一遍，那里头一次回复是合在一起的。它会往回退到你最近亲口说的一句，最多 4096 条，
+// 连图带全文；只在内存里过一下，拿走的只有编号。量过三千条、三千多万字，约 20 毫秒
+async function batches($: EngineInterface, uses: ToolUseSummary[]): Promise<Map<string, number>> {
+  const lots = new Map<string, number>()
+  if (!uses.some(use => use.tool === 'SendUserFile')) return lots
+  const told = await $.session.messages({ as: 'api', last: PAST_LAST + 1 }).catch(() => [])
+  if (!Array.isArray(told)) return lots
+  told.forEach((row, n) => {
+    if (row.role !== 'assistant' || !Array.isArray(row.content)) return
+    const ids = row.content.flatMap(b => (b.type === 'tool_use' && typeof b.id === 'string' ? [b.id] : []))
+    if (ids.length > 1) for (const id of ids) lots.set(id, n + 1)
+  })
+  return lots
+}
+
+// 一条旧消息拆成几行：谁说了什么、做了什么。写成什么样，由世界那边定。lot：同一批的，数字一样
+const rowsOf = ({ role, text, toolUses }: SessionMessage, max: number, lots: Map<string, number>): Json[] => {
   const said = role === 'user' ? bare(text).trim() : text.trim()
   if (role === 'assistant') {
     const uses = toolUses.filter(use => use.text !== undefined && !isPlan(use.tool)) // 没有下文的，是手上正做着的
     const rows = uses.map(use => {
       const end = use.isError ? { error: use.text } : { result: use.result }
-      return trim({ who: 'do', tool: use.tool, input: use.input, ...end }, PAST_TEXT)
+      return trim({ who: 'do', tool: use.tool, input: use.input, ...end, lot: lots.get(use.tool_use_id) }, PAST_TEXT)
     })
     return said === '' ? rows : [{ who: 'claude', text: cut(said, max) }, ...rows]
   }
@@ -339,9 +356,15 @@ const command = (said: string, next = ''): Json[] => {
   return [{ who: 'you', text: cut(`${name} ${inTag(said, 'command-args')}`.trim(), 4000) }]
 }
 
-function talked(past: SessionMessage[], missing: string[]): Row[] {
+function talked(past: SessionMessage[], missing: string[], lots: Map<string, number>): Row[] {
   let isManual = false // 技能的说明书紧跟在命令后面，不是谁说的
+  let spokeAt = -1 // 你最近一回开口是第几条
   const all = past.flatMap((row, n) => {
+    const lines = linesOf(row, n)
+    if (lines.some(line => (line as { who?: string }).who === 'you')) spokeAt = n
+    return lines
+  })
+  function linesOf(row: SessionMessage, n: number): Json[] {
     const max = n > past.length - 4 ? 20000 : 4000 // 最后那段多半是总结，留全
     const said = row.role === 'user' ? bare(row.text).trim() : ''
     // 只发了一张图：她说完话，跟着一条空的，又不是工具的结果
@@ -350,21 +373,32 @@ function talked(past: SessionMessage[], missing: string[]): Row[] {
     const isBook = isManual && !said.startsWith('[Request interrupted')
     isManual = COMMAND.test(said)
     if (isManual) return command(said, past[n + 1]?.text)
-    return isBook && row.role === 'user' ? [] : rowsOf(row, max)
-  })
+    return isBook && row.role === 'user' ? [] : rowsOf(row, max, lots)
+  }
   let room = PAST_MAX
   const rows = all.reverse().filter(row => (room -= JSON.stringify(row).length) > 0).reverse()
-  const plans = past
-    .flatMap(row => row.toolUses)
-    .filter(use => (isPlan(use.tool) || use.tool.endsWith('__wrap_up')) && !use.isError) // 收尾时会把正做着的那条勾上
-    .map(use => ({ t: Date.now(), e: 'tool.done', d: trim({ id: use.tool_use_id, tool: use.tool, input: use.input }, 300) }))
+  // 待办。isOld：你最近一回开口以前动的，那张单子客户端不再摆出来
+  const plans = past.flatMap((row, n) =>
+    row.toolUses
+      .filter(use => (isPlan(use.tool) || use.tool.endsWith('__wrap_up')) && !use.isError) // 收尾时会全打勾
+      .map(use => {
+        const old = n < spokeAt ? { isOld: true } : {}
+        return { t: Date.now(), e: 'tool.done', d: trim({ id: use.tool_use_id, tool: use.tool, input: use.input, ...old }, 300) }
+      }),
+  )
   return [...(rows.length > 0 ? [{ t: Date.now(), e: 'history', d: { rows, ...oldBill(), ...(missing.length > 0 && { lost: missing }) } as Json }] : []), ...plans]
 }
 
-async function begin($: EngineInterface): Promise<void> {
+async function begin($: EngineInterface, isEarly: boolean): Promise<void> {
   const id = sid
   await load($, id).catch(() => undefined)
-  const got = await $.session.messages({ last: PAST_LAST + 1 }).catch(() => []) // 多要一条，才知道前面还有没有
+  const got = await $.session.messages({ last: PAST_LAST + 1 }).catch(() => undefined) // 多要一条，才知道前面还有没有
+  // 客户端关掉重开一个会话时，头一声（classic.SessionStart）来得太早：编号问得到，对话还读不出来。
+  // 别当成"没有旧记录"，退回去当没来过，几十毫秒后 session.start 那一声再备
+  if (got === undefined && isEarly) {
+    if (sid === id) sid = ''
+    return
+  }
   about = {
     ...about,
     root: await $.session.root().catch(() => ''),
@@ -380,7 +414,7 @@ async function begin($: EngineInterface): Promise<void> {
     void save($).catch(() => undefined)
     hear('ledger', () => ({ made: bill().made }))
   }
-  const rows = talked(past, missing)
+  const rows = talked(past, missing, await batches($, uses))
   await mask(rows, text => $.session.redact(text))
   if (sid === id) head = rows.map(row => JSON.stringify(row)) // 备着的工夫，会话可能换了
 }
@@ -406,14 +440,14 @@ function blank(): void {
   wipe()
 }
 
-/** 看看还是不是原来那个会话。清空重来以后会话号就换了，换了就从头记。 */
-export async function check($: EngineInterface): Promise<void> {
+/** 看看还是不是原来那个会话。清空重来以后会话号就换了，换了就从头记。isEarly：这一声可能来得太早，读不出旧记录就先不算。 */
+export async function check($: EngineInterface, isEarly = false): Promise<void> {
   try {
     const id = await $.session.id()
     if (id === sid) return
     if (sid !== '') blank()
     sid = id
-    await (ready = begin($))
+    await (ready = begin($, isEarly))
   } catch {
     // 问不到就算了，下回再问
   }
@@ -435,7 +469,11 @@ export function start($: EngineInterface): void {
     void count($)
     void lookUp($, true)
   })
+  // 头一声可能还在备，备完了才知道成没成：没成就再来一遍
   void check($)
+    .then(() => ready)
+    .catch(() => undefined)
+    .then(() => check($))
 }
 
 /** 会话要结束了：说一声再走，但最多等一小会儿，不拖着客户端退出。 */

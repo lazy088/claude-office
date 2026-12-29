@@ -449,6 +449,12 @@ export async function init() {
   return {
     crewDoor(v) { doors.small[1] = clamp(v); },                              // 小助手的门：0 关、1 开（往走廊那边推）
     door(v) { doors.big[1] = clamp(v); },
+    ground(x, z) {                                                           // 脚下踩着什么：carpet、wood、stone
+      if (L.props.some(p => { if (p.k !== 'rug') return false; const s = Math.sin(p.ry ?? 0), c = Math.cos(p.ry ?? 0), a = x - p.x, b = z - p.z; return Math.abs(a * c - b * s) < p.w / 2 && Math.abs(a * s + b * c) < p.d / 2; })) return 'carpet';
+      if (Math.hypot(x - L.boss.x, z - L.boss.z) < L.boss.plat) return 'wood';
+      let q = kindAt(x, z); for (const l of LV) if (inPoly(l.pts, x, z)) q = l.c ?? 'carpet';
+      const m = (FLOOR[q] ?? FLOOR.carpet)[0]; return m === 'terrazzo' ? 'stone' : m;
+    },
     update,
   };
 

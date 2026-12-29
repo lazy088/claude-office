@@ -37,7 +37,7 @@ export function rowOf(t) {
   r.text = String((t.obj !== undefined ? t.obj : kind === 'run' ? t.name ?? t.cmd : kind === 'image' ? t.path ?? t.name : code || kind === 'read' ? t.path : ['search', 'grep', 'glob'].includes(kind) ? t.q : kind === 'page' ? t.url ?? t.title : t.text ?? (t.say ? '' : t.name)) ?? '');
   if (kind === 'run') Object.assign(r, { told: !!t.name, cmd: t.cmd, out: t.out && t.out.slice(0, 2400) }); if (t.say) Object.assign(r, { say: t.say, of: t.of }); if (t.hits) r.hits = t.hits.length;
   if (code && !end) { const del = [t.del ?? []].flat().join('\n'), add = [t.add ?? []].flat().join('\n'), all = t.op === 'create' && t.plus == null; r.plus = t.plus ?? (all ? lines(t.text) : lines(add)); r.minus = t.minus ?? (all || !del ? 0 : lines(del)); r.diff = (t.patch ?? (t.op === 'create' ? String(t.text ?? '').replace(/^/gm, '+') : [del && del.replace(/^/gm, '-'), add && add.replace(/^/gm, '+')].filter(Boolean).join('\n'))).slice(0, 2400); }
-  if (t.kind === 'image' && (t.draw || t.url)) r.pic = { name: base(t.name ?? t.path), draw: t.draw, url: t.url, w: t.w, h: t.h }; return r;
+  if (t.lot) Object.assign(r, { lot: t.lot, ord: t.ord }); if (kind === 'send') Object.assign(r, { cap: String(t.cap ?? '').trim(), sends: t.sends ?? [] }); if (t.kind === 'image' && (t.draw || t.url)) r.pic = { name: base(t.name ?? t.path), draw: t.draw, url: t.url, w: t.w, h: t.h }; return r;
 }
 const endOf = r => (r.kind === 'agent' && !r.end ? { stop: 'stop', fail: 'fail' }[r.state] ?? '' : r.end ?? (r.ok === false ? 'fail' : ''));
 // 你引着原话回她的时候，引的那几行开头是">"。只留你自己写的；整句都是引的，就原样
@@ -121,14 +121,32 @@ export function told(l) {
   if (l.some(r => r.kind !== 'bg')) return fold(l); if (l.length === 1) { const { v, o } = line(l[0]), bad = l[0].state === 'fail' ? zh.of('尾')`失败` : ''; return { s: bad ? v.slice(0, -bad.length) : v, bad, more: o }; } const n = s => l.filter(r => (r.state ?? 'done') === s).length, word = l.every(r => r.of === l[0].of) ? TASK[l[0].of] ?? TASK.cmd : ANY, p = [['done', zh.of('尾')`已完成`], ['fail', zh.of('尾')`失败`], ['stop', zh.of('尾')`已停止`]].filter(([s]) => n(s)); const seg = p.map(([s, w], i) => ({ s, t: i ? zh`${n(s)} 个${w}` : zh`${n(s)} 个${word}${w}` })), at = seg.findIndex(x => x.s === 'fail'), text = x => x.map(y => y.t).join(', '); return at < 0 ? { s: text(seg) } : { s: text(seg.slice(0, at)) + (at ? ', ' : ''), bad: seg[at].t, rest: seg[at + 1] ? ', ' + text(seg.slice(at + 1)) : '' };
 }
 
-// 切成一块一块：连着的操作是一组，中间说了话、提了问、开了工作流就断开。她在想不断开
-export function blocks(rows) {
-  const out = []; let g = null;
-  for (const r of rows) {
-    if (r.who !== 'do' || ALONE.has(r.kind)) { g = null; out.push({ k: r.n, r }); continue; }
-    if (!g) out.push(g = { k: r.n, l: [] }); g.l.push(r);
+// 她发给你的文件，发成了的：算她说的话，不算操作。附的那句就是正文，文件摆在底下。没发成的、什么也没附上的，还是一行灰字
+export const gave = r => r.kind === 'send' && !r.hot && !endOf(r) && !!(r.cap || r.sends?.length);
+// 一段操作里谁先谁后。记录是做完一件记一件，她一口气叫的几样（同一个 lot）同时在跑，做完的先后和叫的不一样：照叫的先后（ord）站。
+// 发成了的文件不算操作，从里头抽出来：和前面那件是一口气叫的，就跟在这一批最后一样的后面，所以先发的图会排到后问的题下面；不是一口气叫的，在原位；前头没有别的操作，摆在这一段最前
+const APART = new Set(['wrap', 'mail', 'tick']), step = r => r.who === 'do' && !APART.has(r.kind);      // 上一轮留下的那句问话、别处来的信：前后不算一段
+function seat(rows) {
+  const out = [], op = r => !gave(r) && !EVENT.has(r.kind);
+  for (let i = 0, j; i < rows.length; i = j) {
+    j = i + 1; if (!step(rows[i])) { out.push(rows[i]); continue; } while (j < rows.length && step(rows[j])) j++;
+    const by = new Map(); let run = rows.slice(i, j); for (const r of run) if (r.ord) by.has(r.lot) ? by.get(r.lot).push(r) : by.set(r.lot, [r]);
+    for (const l of by.values()) l.sort((a, b) => a.ord - b.ord); run = run.map(r => (r.ord ? by.get(r.lot).shift() : r)); if (!run.some(gave)) { out.push(...run); continue; }
+    const rest = run.filter(r => !gave(r)), head = [], after = new Map();
+    run.forEach((r, k) => { if (!gave(r)) return; const was = run.slice(0, k).findLast(op); if (!was) return void head.push(r); const at = r.lot && was.lot === r.lot ? rest.findLast(x => op(x) && x.lot === r.lot) : was; after.has(at) ? after.get(at).push(r) : after.set(at, [r]); });
+    out.push(...head, ...rest.flatMap(r => [r, ...(after.get(r) ?? [])]));
   }
-  for (const b of out) if (b.l) b.quiet = b.l.every(r => EVENT.has(r.kind));      // 只有后台命令的结果、收到的消息，没有挨着的操作：没有可展开的
+  return out;
+}
+
+// 切成一块一块：连着的操作是一组，中间说了话、提了问、开了工作流、发了文件就断开。她在想不断开。hot：手上正在做的几件，跟着一起排，在哪一组里就记在那一组的 now
+export function blocks(rows, hot = []) {
+  const out = []; let g = null;
+  for (const r of seat(hot.length ? [...rows, ...hot.map(t => ({ ...t, who: 'do', hot: t }))] : rows)) {
+    if (r.who !== 'do' || (ALONE.has(r.kind) && !r.hot)) { g = null; out.push({ k: r.n, r }); continue; }
+    if (!g) out.push(g = { k: r.hot ? 'now' + (r.ord ?? 0) : r.n, l: [] }); if (r.hot) (g.now ??= []).push(r.hot); else { g.k = g.l.length ? Math.min(g.k, r.n) : r.n; g.l.push(r); }
+  }
+  for (const b of out) if (b.l?.length) b.quiet = b.l.every(r => EVENT.has(r.kind));      // 只有后台命令的结果、收到的消息，没有挨着的操作：没有可展开的
   return out;
 }
 // 展开以后一行一件；连着几次都是同一件（接连改同一个文件），并成一行

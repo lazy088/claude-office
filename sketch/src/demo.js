@@ -128,7 +128,7 @@ export async function init() {
       stage = 'fix'; todos(8); meter(50, 0.8); if (!prog.last) { push({ t: 'say', text: D.SAY.all, step: 'all' }); await c.wait(1.8); push({ t: 'compact', on: true }); await c.wait(4.4); push({ t: 'compact', on: false, to: 0.15 }); await c.wait(1.5); }      // 审查结果都收进来，上下文满了：自动压缩
       await c.act(made.last, 'last');
     }
-    stage = 'end'; todos(9); meter(46, CTX[5]); await c.wait(0.5); end();
+    stage = 'end'; todos(9); meter(46, CTX[5]); await c.wait(1.6); end();
   }
 
   // 提问：两边都能答，谁先答算谁的。太久没人动，就演"客户端先答了"。返回每道题的回答
@@ -183,7 +183,7 @@ export async function init() {
     async list(c) {                                               // 板子写不下的长清单：缩着写，走到板前按 E 看全
       push({ t: 'task', text: zh`把草图改一轮` }); await c.wait(1.6); const job = n => push({ t: 'todo', items: D.LONG.map((text, i) => ({ text, status: i < n ? 'done' : i === n ? 'doing' : 'todo' })) });
       for (let n = 5; n < D.LONG.length; n++) { job(n); await c.tool('read', { path: `sketch/part-${n}.js`, text: D.tool(n) }, {}, { lead: 0.4, run: 0.8 }); await c.tool('code', { path: `sketch/part-${n}.js`, ...D.retitle(n, false) }, {}, { lead: 0.5, run: 3.5 }); await c.calm(6); await c.wait(1.5); }
-      job(D.LONG.length); push({ t: 'done', recap: [zh`这一轮十二件都改完了。`], files: [] });
+      job(D.LONG.length); await c.wait(1.6); push({ t: 'done', recap: [zh`这一轮十二件都改完了。`], files: [] });
     },
     async long(c) { push({ t: 'task', text: zh`把视频转成 GIF` }); await c.wait(2); await c.tool('run', { cmd: 'ffmpeg -i demo.mp4 -vf fps=12 demo.gif' }, { ok: true, bg: true }, { lead: 0.5, run: 5 }); push({ t: 'bg', id: 'b9', name: zh`ffmpeg 转 GIF`, state: 'start' }); push({ t: 'say', text: zh`转换要一会儿，先放到后台跑，我接着写说明。` }); push({ t: 'think', on: true }); await c.wait(10); push({ t: 'bg', id: 'b9', state: 'done', tail: 'frame=  360 fps= 36 size=  2412kB time=00:00:30.00 speed=3.0x' }); },
     async image(c) { push({ t: 'task', text: zh`照这张图改结账流程` }); await c.wait(2); await c.tool('image', { path: D.FLOW.path, name: D.FLOW.name, draw: D.FLOW.draw }, {}, { run: 1 }); push({ t: 'think', on: true }); },
@@ -248,11 +248,11 @@ export async function init() {
     const n = Math.max(...rows.map(r => r.length)), l = rows.map(r => `| ${Array.from({ length: n }, (_, i) => (r[i] ?? '').replace(/\|/g, '\\|')).join(' | ')} |`); l.splice(1, 0, `|${' --- |'.repeat(n)}`); return l.join('\n');
   }
   bus.on('preview', f => {
-    if (W.watch || !/\.html$/.test(f.name)) { const ext = f.name.split('.').pop().toLowerCase(), q = /^\s*```/m.test(f.text) ? '~~~' : '```'; return ui('paper', f.diff ? '~~~diff\n' + f.text + '\n~~~' : /^(md|mdx|markdown)$/.test(ext) ? f.text : ext === 'csv' ? sheet(f.text) : q + ext + '\n' + f.text + '\n' + q, f.name, f.text, f.cut); }
+    if (W.watch || !/\.html$/.test(f.name)) { const ext = f.name.split('.').pop().toLowerCase(), q = /^\s*```/m.test(f.text) ? '~~~' : '```'; return ui('paper', f.diff ? '~~~diff\n' + f.text + '\n~~~' : /^(md|mdx|markdown)$/.test(ext) ? f.text : ext === 'csv' ? sheet(f.text) : q + ext + '\n' + f.text + '\n' + q, f.name, f.text, f.cut, f.dir); }
     const box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;z-index:70;display:grid;place-content:center;gap:14px;justify-items:center;background:rgba(30,42,90,.55)';
     const fr = document.createElement('iframe'); fr.title = f.name; fr.setAttribute('sandbox', 'allow-scripts'); fr.style.cssText = 'width:min(940px,88vw);height:min(780px,76vh);border:3px solid #1E2A5A;border-radius:18px;background:#FFF8EC';
     fr.srcdoc = f.text + "<script>addEventListener('keyup', e => { if (e.key === 'Escape') parent.postMessage('cw-close', '*'); });<\/script>";      // 你点进网页里以后，Esc 也要能收起。等它抬起来再收：按着的时候鼠标收不回去
-    const x = document.createElement('button'); x.textContent = zh`收起预览（Esc）`; x.style.cssText = "border:0;border-radius:10px;padding:10px 24px;background:#EA6410;color:#FFF8EC;font:700 17px 'Noto Sans SC',sans-serif;cursor:pointer";
+    const x = document.createElement('button'); x.textContent = zh`收起预览（Esc）`; x.style.cssText = "border:0;border-radius:10px;padding:10px 24px;background:#EA6410;color:#FFF8EC;font:700 17px 'Noto Sans SC',sans-serif;cursor:var(--cur-hand)";
     const close = () => { removeEventListener('message', hear); window.focus(); box.remove(); W.overlay = null; }, hear = e => { if (e.source === fr.contentWindow && e.data === 'cw-close') close(); };
     addEventListener('message', hear); W.overlay = close; box.onclick = e => { if (e.target === box || e.target === x) close(); }; box.append(fr, x); document.body.append(box); x.focus();
   });
@@ -285,6 +285,8 @@ export async function init() {
       { title: zh`时段`, menu: true, buttons: [['day', zh`白天`], ['dusk', zh`黄昏`], ['night', zh`夜晚`], ['clock', zh`跟时钟`]].map(([k, label]) => ({ label, act: () => setTime(k), active: k === 'clock' ? clock : !clock && tm === k })) },
       { title: zh`镜头`, buttons: [...[['board', zh`首页`], ['walk', zh`走动`]].map(([k, label]) => ({ label, act: () => { spot = null; m.player.set(k); panel(); }, active: cam === k && !m.player.focused })), ...[['side', zh`侧面看她`], ['crew', zh`看工位`], ['window', zh`看窗边`]].map(([k, label]) => ({ label, act: () => { const on = spot === k && m.player.focused; spot = on ? null : k; if (on) m.player.unfocus(); else m.player.focus(k); panel(); }, active: spot === k && m.player.focused }))] },
       { title: zh`转头快慢`, menu: true, buttons: [[zh`慢`, 0.6], [zh`中`, 1], [zh`快`, 1.6]].map(([label, v]) => ({ label, act: () => { if (m.mouse) m.mouse.gain = v; panel(); }, active: (m.mouse?.gain ?? 1) === v })) },
+      { title: zh`走路起伏`, menu: true, note: zh`走路时镜头跟着脚步起伏，容易晕就调轻或关掉`, buttons: [[zh`关`, 0], [zh`轻`, 0.5], [zh`正常`, 1]].map(([label, v]) => ({ label, act: () => { m.player.bob = v; panel(); }, active: m.player?.bob === v })) },
+      { title: zh`鼠标样子`, menu: true, buttons: [[zh`小手`, 'hand'], [zh`系统的`, 'plain']].map(([label, v]) => ({ label, act: () => { if (m.mouse) m.mouse.skin = v; panel(); }, active: (m.mouse?.skin ?? 'hand') === v })) },
       { title: zh`其他`, menu: true, buttons: [{ label: zh`隐私遮挡`, act: () => bus.emit('privacy', !priv), active: priv }, ...(lv.on ? [] : [{ label: zh`离开又回来`, act: away }]), { label: m.sound?.on ? zh`关掉声音` : zh`打开声音`, act: () => m.sound?.toggle?.(), active: !!m.sound?.on }] },
     ] });
   }

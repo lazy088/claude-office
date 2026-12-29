@@ -8,13 +8,13 @@ const CRAB = [HZ.D6, HZ.E6, HZ.Fs6, HZ.A6, HZ.B6];
 
 // 目标响度：相对提问音的分贝（一样样听着定的；没单独定的按同类给）。响度取 50 毫秒滑窗的最大 RMS
 const DB = {
-  key: -14, enter: -12, paper: -16, paperDown: -16, note: -16, step: -20, crab: -24, crabHi: -12, crabDone: -12,
+  key: -14, enter: -12, paper: -16, paperDown: -16, note: -16, step: -20, foot: -24, crab: -24, crabHi: -12, crabDone: -12,
   accept: -6, ask1: 0, ask2: 0, permit: -2, done: -3, fail: -12, stop: -8, pick: -22, choose: -10,
   send: -10, vend: -26, drop: -12, lift: -12, whoosh: -16, card: -18, click: -18, toast: -10, amb: -34,
 };
 // 每个配方原始响度到目标的换算系数（离线渲染实测后填进来的，改配方要重新量）
 const TRIM = {                                                  // 提问音最响的 50 毫秒定在 -11 dBFS
-  key: 1.185, enter: 0.588, paper: 0.223, paperDown: 0.261, note: 0.184, step: 0.12, crab: 0.102, crabHi: 0.262, crabDone: 0.17,
+  key: 1.185, enter: 0.588, paper: 0.223, paperDown: 0.261, note: 0.184, step: 0.12, foot: 0.075, crab: 0.102, crabHi: 0.262, crabDone: 0.17,
   accept: 0.234, ask1: 0.439, ask2: 0.428, permit: 0.647, done: 0.286, fail: 0.169, stop: 0.174, pick: 0.105, choose: 0.207,
   send: 0.279, vend: 0.0194, drop: 0.253, lift: 0.108, whoosh: 0.318, card: 0.255, click: 0.164, toast: 0.155, amb: 0.0545,
 };
@@ -112,6 +112,12 @@ const R = {
     v.side ^= 1; v.k *= v.side ? 1.025 : 0.975;                 // 左右脚差一点
     tone(v, { f: 92, glide: 72, len: 0.06, g: 1, a: 0.005 });
     noise(v, { len: 0.03, type: 'lowpass', f: 900, q: 0.5, g: 0.7 });
+  },
+  foot(v, o) {                                                  // 你自己的脚步：脚跟一下，前掌跟着轻轻一下
+    v.k *= (o.left ? 1.03 : 0.97) * (0.98 + v.rand() * 0.04); const at = o.run ? 0.03 : 0.055, g = 0.9 + v.rand() * 0.2, p = node(v, v.c.createStereoPanner()), to = gainNode(v, Math.SQRT2, p); p.pan.value = o.left ? -0.15 : 0.15; p.connect(v.out);      // 左脚偏左一点、右脚偏右一点，戴耳机听得出来
+    if (o.kind === 'wood') { tone(v, { f: 112, glide: 84, len: 0.06, g, to }); tone(v, { f: 400, len: 0.022, g: 0.22 * g, a: 0.002, to }); noise(v, { len: 0.016, f: 1300, g: 0.4 * g, to }); noise(v, { at, len: 0.03, type: 'lowpass', f: 800, q: 0.5, g: 0.3 * g, a: 0.004, to }); }
+    else if (o.kind === 'stone') { tone(v, { f: 104, glide: 82, len: 0.045, g: g * 1.1, to }); noise(v, { len: 0.02, f: 1900, q: 1.2, g: 1.2 * g, a: 0.0015, to }); noise(v, { at, len: 0.025, f: 1500, g: 0.45 * g, a: 0.003, to }); }
+    else { tone(v, { f: 80, glide: 62, len: 0.07, g: 0.63 * g, a: 0.007, to }); noise(v, { len: 0.045, type: 'lowpass', f: 520, q: 0.5, g: 0.32 * g, a: 0.004, to }); }
   },
   crab(v) {
     const lp = filt(v, 'lowpass', 1800, 0.5, v.out);

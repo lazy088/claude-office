@@ -26,7 +26,7 @@ This mod runs inside Claude Code. It sends what happens in your session, live, t
 
 - Environment variables, or images you send. But if a command prints environment variables, they count as its output and are sent. What she is really thinking: Claude doesn't give that out, so we don't have it either. The short lines of thinking you can see in the app are sent.
 - Keys and passwords it recognizes: they are masked twice, first by name and shape, then with the app's own check. It can still miss some, such as a short password in ordinary text. If the check fails on a piece of text, that piece isn't sent at all.
-- Pictures shown in the window, and files you open with Preview, don't go through the mod. The program reads them straight from your disk, and nothing inside them is masked.
+- Pictures, video and audio shown in the window, and files you open with Preview, don't go through the mod. The program reads them straight from your disk, and nothing inside them is masked.
 
 **Where it goes, and where messages come from**
 

@@ -1,5 +1,5 @@
 // 实时：接上你的客户端，她演的就是那边这会儿正在发生的事。
-// 消息是装在客户端里的小模组（claudeoffice/）送出来的，经过"打开实时"那个小程序（host/host.cs）转到这里；翻译走 translate.js，和重演一样。
+// 消息是装在客户端里的小模组（claudeoffice/）送出来的，经过 Claude Office.exe 那个小程序（host/host.cs）转到这里；翻译走 translate.js，和重演一样。
 // 你在这儿答的题、说的话，原路送回去（mod 那头是 claudeoffice/hooks/mail.ts）；批准和计划不替你点。
 // 几个会话一起开着，只演你正看着的那个，别的在会话牌上写状态；从不自己换过去。
 import { W, bus } from 'cw/core.js';
@@ -20,15 +20,16 @@ export function liver({ dir, ui, swap, panel }) {
   const post = (path, body) => fetch(path, { method: 'POST', body });               // 进门时换来的凭证在 cookie 里，浏览器自己带着
 
   // ---- 接上客户端：小模组装了没有，没装的帮着装；装了还没动静的，一样样列出来自己对。菜单里有这一页，还没装的时候一进门就翻开 ----
-  let mod = null, first = null, doing = '', put = false, bad = false;          // mod：小程序看到的（state 见 host.cs 的 ModNow）；doing：正在放；put：这回刚装上；bad：没放成
+  let mod = null, first = null, doing = '', put = false, fresh = false, bad = false; const NEW = zh`小模组有新的一版`;      // mod：小程序看到的（state 见 host.cs 的 ModNow）；doing：正在放；put：这回刚装上；fresh：是把旧的换掉的；bad：没放成
   const look = async (how = '') => { const r = await (how ? post(`/mod?do=${how}`) : fetch('/mod')).catch(() => null); if (r?.ok) mod = await r.json().catch(() => mod); return !!r?.ok; };
   const later = v => { try { return v ? sessionStorage.setItem('cw-later', '1') : sessionStorage.getItem('cw-later'); } catch { return null; } };      // 你说过先不装：换布景重开时不再自己翻开
-  const SEE = zh`- **它能看到**：你和 Claude 说的话，她用的工具和拿到的结果（读到的文件、命令的输出），待办和用量，还有客户端里开在这台电脑上的会话叫什么、在哪个文件夹。认得出来的密钥、密码会先遮掉，但不保证遮全；图片和你点开预览的文件不遮。\n- **送到哪**：只送到这台电脑上的这个窗口，它自己不往网上发，内容也不存盘。只有窗口崩溃时例外：Edge 会留一份崩溃报告，里面可能有对话，也可能发给微软。\n- **能替你做什么**：你在这个窗口里说的话、答的题，它转给 Claude，在她看来就是你说的；你点一个未连接的会话，它请客户端翻到那一个。别的都不做：不改你的客户端，也不替你点同意，批准和计划要去客户端里点。\n`;
+  const SEE = zh`- **它能看到**：你和 Claude 说的话，她用的工具和拿到的结果（读到的文件、命令的输出），待办和用量，还有客户端里开在这台电脑上的会话叫什么、在哪个文件夹。认得出来的密钥、密码会先遮掉，但不保证遮全；图片、视频、音频和你点开预览的文件不遮。\n- **送到哪**：只送到这台电脑上的这个窗口，它自己不往网上发，内容也不存盘。只有窗口崩溃时例外：Edge 会留一份崩溃报告，里面可能有对话，也可能发给微软。\n- **能替你做什么**：你在这个窗口里说的话、答的题，它转给 Claude，在她看来就是你说的；你点一个未连接的会话，它请客户端翻到那一个。别的都不做：不改你的客户端，也不替你点同意，批准和计划要去客户端里点。\n`;
   const TRY = zh`1. 打开 Claude 桌面版的 **Code** 页，新开一个会话，随便说句话，她就动起来了。\n2. 想让已经开着的会话也接上，在那个会话里输入 \`/reload-plugins\`。\n\n还是没动静，对一遍：\n\n- Claude Code 要 2.1.333 或更新。在会话里输入 \`/status\` 能看到，旧了就更新 Claude 桌面版。\n- 会话要开在这台电脑上。普通聊天、Cowork、云端、WSL 和 SSH 里的，这边看不到。\n- 打开项目文件夹时，要点过"信任"。\n- 公司账号（Team、Enterprise）或者公司管着的电脑，可能被管理员关掉了。没关的，也看不到等批准和压缩。\n- 电脑上设了代理的，把 \`127.0.0.1\` 加进环境变量 \`NO_PROXY\`。`;
   function page() {
     const at = `\`${(mod?.at ?? '').replace(/^[a-z]:\\Users\\[^\\]+/i, '%USERPROFILE%')}\``, off = zh`- **不想要了**：删掉这个文件夹就行，${at}`, busy = !!doing, st = mod?.state;      // 用户名不上屏幕；这样写的路径，粘到资源管理器的地址栏里照样能去
-    if (bad) return { md: zh`## 没放进去\n多半是那个文件夹正被别的程序占着，等一下再点一次。\n\n自己动手也一样：把下载的 \`claudeoffice\` 文件夹，整个放进 ${at.replace(/\\claudeoffice`$/, '`')}。`, acts: [['put', zh`再试一次`, 'hot'], ['go', zh`先不装`]], busy };
+    if (bad) return { md: zh`## 没放进去\n多半是那个文件夹正被别的程序占着，等一下再点一次。\n\n自己动手也一样：把下载的 \`claudeoffice\` 文件夹，整个放进 ${at.replace(/\\claudeoffice`$/, '`')}。`, acts: [['put', zh`再试一次`, 'hot'], ['go', mod?.state === 'old' ? zh`先不换` : zh`先不装`]], busy };
     if (here?.up && st === 'ok' && !here.mail) return { md: zh`## ${put ? zh`换好了` : zh`这个会话还在用旧的`}\n正看着的这个会话，过半分钟左右会自己换成新的，到时候就能在这儿说话、答题了。一直没换，就新开一个会话，或者在它里面输入 \`/reload-plugins\`。\n\n${SEE}${off}`, acts: [['show', zh`打开所在位置`]] };
+    if (here?.up && st === 'ok' && fresh) return { md: zh`## 换好了\n正开着的会话，过半分钟左右会自己换成新的。一直没换，就新开一个会话，或者在它里面输入 \`/reload-plugins\`。\n\n${SEE}${off}`, acts: [['show', zh`打开所在位置`]] };
     if (here?.up && st !== 'old') return { md: zh`## 接上了\n新开的会话会自己连上来。按 \`Tab\` 看都有哪些，点一下就换过去。\n\n${SEE}${st === 'ok' ? off : ''}`, acts: st === 'ok' && [['show', zh`打开所在位置`]] };
     if (st === 'none') return { md: zh`## 还差一步：把小模组装进 Claude\n小模组是 Claude 里的一个小插件。装上以后，你新开的会话会把正在发生的事送到这边来，她就跟着动了。\n\n${SEE}${off}${mod.claude ? '' : zh`\n\n这台电脑上还没用过 Claude Code。先装好 Claude 桌面版，在 Code 页开过一次会话，再来装这个。`}`, acts: [['put', zh`装上`, 'hot'], ['go', zh`先不装`]], busy };
     if (st === 'old') return { md: zh`## 小模组有新的一版\n现在装着的是旧的。换上以后，新开的会话用新的，正开着的过一会儿也会自己换过去。\n\n${SEE}${off}`, acts: [['put', zh`换上`, 'hot'], ['go', zh`先不换`]], busy };
@@ -36,12 +37,13 @@ export function liver({ dir, ui, swap, panel }) {
     if (st === 'gone') return { md: zh`## 下载的文件不全\n旁边少了 \`claudeoffice\` 文件夹。把压缩包重新解压一遍，再打开里面的程序。` };
     return { md: `## ${put ? zh`装好了，去 Claude 里新开一个会话` : zh`还没有会话连上来`}\n${TRY}` };
   }
+  const turnTo = () => { ui('hold'); ui('makeWay'); return ui('menu', true, 'link'); };      // 从通知上点过来：开着的窗口先收起，答到一半的题先放着
   const LINK = {
-    get need() { return !here?.up; }, page, look: () => look().then(() => ui('linked')), shut: () => { bad = false; if (!here?.up) later(true); wants(); },
-    async act(k) { if (k === 'show') return post('/mod?do=show'); if (doing) return; doing = k; ui('linked'); const ok = await look('put'); doing = ''; bad = !ok; put = ok && mod.state === 'ok'; ui('linked'); },
+    get need() { return !here?.up || (mod?.state === 'old' && !later()); }, page, look: () => look().then(() => ui('linked')), shut: () => { bad = false; if (!doing && (!here?.up || mod?.state === 'old')) later(true); ui('clearToasts', NEW); wants(); },
+    async act(k) { if (k === 'show') return post('/mod?do=show'); if (doing) return; doing = k; const was = mod?.state; ui('linked'); const ok = await look('put'); doing = ''; bad = !ok; put = ok && mod.state === 'ok'; fresh = put && (fresh || was === 'old'); if (put) ui('clearToasts', NEW); if (!ui('linked') && bad) ui('toast', { title: zh`小模组没放进去`, text: zh`点这里再试一次`, level: 'fail', safe: true, mine: true, act: turnTo }); },      // 没等结果就关了这一页的，也得知道没放成
   };
   // 还没有人连上来时，顶上那条写什么
-  const wants = () => { if (!on || here) return; const st = mod?.state; if (st && st !== 'ok') ui('banner', st === 'old' ? zh`小模组有新的一版` : zh`小模组还没装，她还动不了`, ['Esc', st === 'old' ? zh.of('old')`看怎么装` : zh`看怎么装`]); else if (told || put) ui('banner', zh`还没有会话连上来。在 Claude 的 Code 页新开一个，说句话就有了`, ['Esc', zh`看别的原因`]); };
+  const wants = () => { if (!on || here) return; const st = mod?.state; if (st && st !== 'ok') ui('banner', st === 'old' ? NEW : zh`小模组还没装，她还动不了`, ['Esc', st === 'old' ? zh.of('old')`看怎么装` : zh`看怎么装`]); else if (told || put) ui('banner', zh`还没有会话连上来。在 Claude 的 Code 页新开一个，说句话就有了`, ['Esc', zh`看别的原因`]); };
 
   // ---- 收 ----
   async function listen() {
@@ -119,7 +121,8 @@ export function liver({ dir, ui, swap, panel }) {
   // 装上之前的旧记录。停在她说完的那段话上，她现在又闲着、或者你后来又开了口：那段就是上一轮的总结，照做完了摆
   function old(m, r, rows) {
     const end = rows[rows.length - 1], over = end?.who === 'claude' && (m.now === 'idle' || m.rows.some(x => x.e === 'prompt.submit' && !x.d.duringTurn));
-    route(m, { t: 'history', rows: over ? rows.slice(0, -1) : rows, early: !!r.d.isShort }); if (over) m.tr.take({ t: r.t, e: 'turn.complete', d: { reason: 'answer', answer: end.text } });
+    const tail = rows.findLast(x => x.who !== 'files' && !/^(bg|mail|tick|compact)$/.test(x.kind ?? '')), half = m.now === 'idle' && !over && !rows.shut && !!tail && tail.who !== 'claude';      // half：客户端关掉、崩了、你按了停，她那一轮没做完
+    route(m, { t: 'history', rows: over ? rows.slice(0, -1) : rows, early: !!r.d.isShort, half }); if (over) m.tr.take({ t: r.t, e: 'turn.complete', d: { reason: 'answer', answer: end.text } });
   }
   // 忙闲：主线停下了、小助手还在跑，也算忙，和导演一个算法
   const settle = m => { m.state = m.crew.size && (m.rest === 'idle' || m.rest === 'new') ? 'busy' : m.rest; };
@@ -145,7 +148,7 @@ export function liver({ dir, ui, swap, panel }) {
     for (const { e, d } of rows) if (e === 'step.close' && !d.agentId) (d.blocks ?? []).forEach((b, i, l) => { const to = b.text && spot.get(l[i + 1]?.id); if (to != null && to !== '') said.set(to, { t: rows[to].t, e: 'step.piece', d: { turnId: d.turnId, at: b.at, kind: b.kind, id: null, from: 0, add: b.text } }); });
     return rows.flatMap((r, i) => (said.has(i) ? [said.get(i), r] : [r]));
   }
-  const build = m => { const was = past; past = true; m.text = new Map(); m.crew.clear(); m.rest = 'idle'; m.tr = translator(e => route(m, e), { root: m.root, repo: m.repo, pic: (f, at) => `/pic?p=${encodeURIComponent(f)}${at ? '&t=' + at : ''}` }); for (const r of inOrder(m.rows)) { m.before?.(r); feed(m, r); } past = was; m.met = true; m.mine = null; };
+  const build = m => { const was = past; past = true; m.text = new Map(); m.crew.clear(); m.rest = 'idle'; m.tr = translator(e => route(m, e), { root: m.root, repo: m.repo, busy: m.now === 'busy', ...Object.fromEntries(['pic', 'media'].map(k => [k, (f, at) => `/${k}?p=${encodeURIComponent(f)}${at ? '&t=' + at : ''}`])) }); for (const r of inOrder(m.rows)) { m.before?.(r); feed(m, r); } past = was; m.met = true; m.mine = null; };
 
   // ---- 演 ----
   const folder = m => String(m.root).split(/[\\/]/).pop() || zh`会话`, nameOf = m => (cardOf(m) ?? m.row)?.title || m.title || folder(m) + (m.first && [...rooms.values()].some(x => x !== m && !x.title && x.root === m.root) ? ` · ${m.first}` : '');      // 客户端没给标题，就写项目文件夹的名字；同一个文件夹开着好几个，再带上你说的头一句
@@ -175,7 +178,7 @@ export function liver({ dir, ui, swap, panel }) {
   function part(m) { m.looked = glance; saw(m); if (m.rest === 'new' || m.rest === 'idle') m.rest = dir().unread ? 'new' : 'idle'; settle(m); }
   // 摆成这个会话现在的样子：之前的事一口气记进来，不重演。每件事当时是几点，世界时间就往回拨到几点，用了多久才算得对
   function show(m) {
-    const d = dir(), T = W.t, now = Date.now(), same = m === here, dead = !same && here && !here.up && (here.over || (seat.get(here.app) ?? here.id) !== here.id) ? here.id : null, anew = !here && (told || put); ui('linked', true); if (here) part(here); if (!same) { came = here?.up ? here.id : null; if (here && !here.up) shut(here); ui('clearToasts'); } here = m; want = null; if (m.app && m.app === called) called = null;
+    const d = dir(), T = W.t, now = Date.now(), same = m === here, dead = !same && here && !here.up && (here.over || (seat.get(here.app) ?? here.id) !== here.id) ? here.id : null, anew = !here && (told || put); ui('linked', mod?.state !== 'old'); if (here) part(here); if (!same) { came = here?.up ? here.id : null; if (here && !here.up) shut(here); ui('clearToasts'); } here = m; want = null; if (m.app && m.app === called) called = null;
     d.reset({ swap: true, again: same, anew: m.id }); d.push({ t: 'link', on: true }); names(); W.now = () => new Date(past ? at : Date.now());
     m.before = r => { W.t = T - Math.max(0, now - r.t) / 1000; }; d.join(() => { try { build(m); } finally { W.t = T; m.before = null; } for (const it of sent.values()) if (it.kind === 'answer' && d.S.ask?.id === it.ask) d.S.ask.sent = true; }); names(); sync(); if (dead) ui('tidy', dead); woke(); if (!m.up || !link) cut(); else if (anew) ui('toast', { title: zh`接上了`, text: nameOf(m), level: 'done' });      // sent：答案还在路上的，别又当成没答
     ui('demoNote', m.mail ? zh`实时` : zh`实时 · 只能看`); if (m.grew) { m.grew = false; ui('toast', { title: zh`现在能说话、答题了`, text: zh`走到她跟前按 E`, level: 'done', safe: true, sec: 8, see: 5 }); } if (!m.mail && !m.warned) first?.then(() => { if (here !== m || m.warned || mod?.state === 'old') return; m.warned = true; ui('toast', { title: zh`这个会话只能看`, text: mod?.state === 'ok' ? zh`它用的还是旧的小模组。过半分钟左右会自己换成新的；一直没换，就新开一个会话` : zh`它用的还是旧的小模组。新开一个会话，就能在这儿说话、答题`, safe: true, sec: 8 }); });
@@ -221,6 +224,8 @@ export function liver({ dir, ui, swap, panel }) {
     link: LINK, warm: false,                                                   // warm：开门前正在彩排，照能说话的样子画
     get deaf() { return this.warm || here?.mail ? '' : here ? zh`小模组是旧的，这个会话只能看` : zh`还没有会话连上来`; },      // 说话、答题现在行不行：不行的话，为什么
     reads: f => TEXT.test(f.name),
+    // 话里插着的图上哪儿取：只认这台电脑上的图片文件，相对的从项目文件夹（文档里的从它自己那个文件夹）算起。/c/… 是 Git Bash 的写法
+    pic: (to, dir) => { const PIC = /\.(png|jpe?g|gif|webp|bmp)$/i; let at = to.replace(/^file:\/\/\/(?=[a-z]:)/i, '').replace(/^\/([a-z])\//i, '$1:/'); if (!PIC.test(at)) at = at.replace(/(\.(?:png|jpe?g|gif|webp|bmp))[?#][^\\/]*$/i, '$1'); return /^(?:[a-z][a-z0-9+.-]+:|\/\/|\\\\)/i.test(at) || !PIC.test(at) || !here ? null : `/pic?p=${encodeURIComponent(/^([a-z]:|[\\/])/i.test(at) ? at.replace(/\//g, '\\') : `${dir ?? here.root}/${at}`.replace(/\//g, '\\'))}`; },
     // 从硬盘上现读，和客户端一样：看到的是它现在的样子，她写完又改过、用命令改过都算
     async see(f, still) {
       const r = await fetch(`/read?p=${encodeURIComponent(full(f))}`).catch(() => null), b = r?.ok && await r.arrayBuffer().catch(() => null), had = r && !r.ok && r.status !== 410 && f.text; if (!still()) return; if (r?.status === 410) return sorry(zh`没找到这个文件`, zh`可能已经挪走或者改名了`);      // 小程序是旧的、还不会读（404），或者在网络共享上、路径太长：手里记着全文的，先看那份
@@ -249,7 +254,7 @@ export function liver({ dir, ui, swap, panel }) {
     open() {
       on = true; opened = Date.now(); ui('demoNote', zh`实时`); panel();
       const l = [...rooms.values()].filter(m => m.tr), m = l.find(x => x.id === last) ?? l.sort((a, b) => (b.rows[b.rows.length - 1]?.t ?? 0) - (a.rows[a.rows.length - 1]?.t ?? 0))[0]; if (m) show(m); else { dir().reset(); dir().push({ t: 'link', on: true }); names(); ui('banner', zh`正在找客户端里开着的会话…`); }
-      held?.then(back); first?.then(() => { if (!mod || mod.state === 'ok') return; if (here) return mod.state === 'old' && ui('toast', { title: zh`小模组有新的一版`, text: zh`按 Esc，点"接上客户端"换上`, safe: true, sec: 8 }); if (!later()) ui('menu', true, 'link'); wants(); });
+      held?.then(back); first?.then(() => { if (!mod || mod.state === 'ok') return; if (later()) return wants(); if (!here) ui('menu', true, 'link'); else if (mod.state === 'old') ui('toast', { title: NEW, text: zh`点这里换上，也可以按 Esc`, safe: true, keep: true, mine: true, act: turnTo }); wants(); });      // 已经有会话连着的，不拿一整页盖住你，留一条在边上，点了、换了才走
     },
     // 按 G：有人在等你就过去；没有，就回到来的地方
     next() { const m = [...rooms.values()].find(m => m !== here && m.state === 'wait') ?? rooms.get(came); if (m && m !== here) go(m.id); else ui('toast', { title: zh`现在没有别的会话在等你`, safe: true, sec: 3 }); },

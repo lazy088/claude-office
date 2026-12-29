@@ -116,7 +116,7 @@ export async function init() {
     last.uniforms.uLift.value.setRGB(numByTime(0.0, 0.010, 0.01), numByTime(0.0, 0.006, 0.01), numByTime(0.008, 0.017, 0.028));
   };
 
-  const size = new THREE.Vector2(), eye = new THREE.Vector3(), look = new THREE.Quaternion();
+  const size = new THREE.Vector2(), eye = new THREE.Vector3(), look = new THREE.Quaternion(), still = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
   const resize = () => {
     const s = clamp(Number(W.q.get('scale')) || W.scale || Math.min(devicePixelRatio, low ? 1 : 2), 0.4, 2);
     r.setPixelRatio(s); r.setSize(innerWidth, innerHeight); r.getDrawingBufferSize(size); hdr.setSize(size.x, size.y); ao.size(size.x, size.y); chain.forEach((t, i) => t.setSize(Math.max(2, size.x >> i + 1), Math.max(2, size.y >> i + 1)));
@@ -154,6 +154,8 @@ export async function init() {
     } finally { hdr.viewport.copy(port); for (const o of lamps) o.layers.disable(30); for (const o of hid) o.visible = false; for (const o of none) o.count = 0; for (const o of loose) o.frustumCulled = true; r.setRenderTarget(null); }
     keep(); await frame1(); cast.pack(); for (let i = 0; i < 3; i++) { shadowDue = 2; topDue = i ? 0 : 1; await frame1(); render(); } keep(); topAt = -99; cast.shifted = true; tell(1); await frame1();
   }
+  // 走路的起伏（player.js 算好放在 W.sway）只加在画出来的那一眼上，用完还原：她的眼神、名牌、提示读到的都是稳的镜头。返回的就是还原
+  const sway = W.swayed = () => { const s = W.sway; if (!s?.on || W.holdCamera?.on) return () => {}; still.p.copy(camera.position); still.q.copy(camera.quaternion); camera.position.add(s.p); camera.quaternion.multiply(s.q); return () => { camera.position.copy(still.p); camera.quaternion.copy(still.q); camera.updateMatrixWorld(); }; };
   let drawn = 0, topAt = -99;
   const render = () => {
     r.info.reset(); frame++; const since = frame - drawn, m = cast.moved();
@@ -162,8 +164,9 @@ export async function init() {
     if (far(mix, shown) > (frame % 6 ? 0.25 : 0.003)) reflect();
     else if (topDue) { topDue = 0; topAt = frame; cast.shifted = false; cast.swap(true); top(); cast.swap(false); }
     else if (shadowDue) { shadowDue--; drawn = frame; r.shadowMap.needsUpdate = true; }
-    camera.updateMatrixWorld(); if (eye.distanceToSquared(camera.position) > 0.16 || Math.abs(look.dot(camera.quaternion)) < 0.995) ao.miss(); eye.copy(camera.position); look.copy(camera.quaternion);      // 镜头一下跳走：上一帧的接触阴影对不上，这一帧先不用
+    const calm = sway(); camera.updateMatrixWorld(); if (eye.distanceToSquared(camera.position) > 0.16 || Math.abs(look.dot(camera.quaternion)) < 0.995) ao.miss(); eye.copy(camera.position); look.copy(camera.quaternion);      // 镜头一下跳走：上一帧的接触阴影对不上，这一帧先不用
     r.setRenderTarget(hdr); r.clear(); r.render(scene, camera); ao.render(hdr.depthTexture, camera);
+    calm();
     let src = hdr.texture, w = size.x, h = size.y; chain.forEach((t, i) => { down.uniforms.t.value = src; down.uniforms.e.value.set(1 / w, 1 / h); down.uniforms.first.value = i ? 0 : 1; draw(r, down, t); src = t.texture; w = t.width; h = t.height; });
     const auto = r.autoClear; r.autoClear = false; for (let i = LV - 1; i > 0; i--) { up.uniforms.t.value = chain[i].texture; up.uniforms.e.value.set(1 / chain[i].width, 1 / chain[i].height); draw(r, up, chain[i - 1]); } r.autoClear = auto;
     draw(r, last, null);

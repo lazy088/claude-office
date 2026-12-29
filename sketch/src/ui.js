@@ -12,6 +12,7 @@ const pv = s => `<span class="pv">${esc(s)}</span>`;            // 隐私遮挡�
 // 打字的框：别让浏览器拿去查拼写、猜下文（Edge 会把字发给微软），打了一半的也别替你存着
 const MINE = 'autocomplete="off" spellcheck="false" writingsuggestions="false"';
 const plain = s => String(s ?? '').replace(/\*\*|`/g, '');
+const IMG = /!\[([^\]\n]{0,500})\]\(([^()\n]{0,1000}(?:\([^()\n]{0,300}\)[^()\n]{0,300}){0,6})\)/g, aloud = s => String(s ?? '').replace(IMG, (_, t) => (t ? zh`［图片：${t}］` : '')).replace(/(?<![\w)\]`])\[([^\]\n]{1,500})\]\([^\s()]{0,1000}(?:\([^()\n]{0,300}\)[^\s()]{0,300}){0,6}\)/g, '$1');      // aloud：念出来的话，图只说名字，链接只留字
 const el = (tag, cls = '', html = '') => { const n = document.createElement(tag); n.className = cls; n.innerHTML = html; return n; };
 const pct = v => Math.round(clamp(v, 0, 1) * 100);
 // 照新的样子就地改，不整块换掉：每秒在变的只有几个时间，你正点着的那一行、正看着的地方都不动。带 data-k 的按它认条目：上面插进新的，原来那几条还是原来那几条
@@ -37,7 +38,7 @@ const ICON = {
   eye: '<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
   veil: '<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 3.5 20 20.5"/>',
   check: '<path d="M4.5 12.8 9.8 18 19.5 6.8"/>', cross: '<path d="m6 6 12 12M18 6 6 18"/>', bar: '<path d="M5 12h14"/>',
-  ring: '<path d="M20 12a8 8 0 1 1-8-8"/>', dot: '<circle cx="12" cy="12" r="4.5"/>', what: '<path d="M8.5 8.2a3.6 3.6 0 1 1 5.4 3.1c-1.3.7-1.9 1.4-1.9 2.7M12 18.6v.1"/>', bang: '<path d="M12 4v10M12 19.3v.1"/>',
+  ring: '<path d="M20 12a8 8 0 1 1-8-8"/>', dash: '<circle cx="12" cy="12" r="8.4" stroke-width="2.2" stroke-linecap="butt" stroke-dasharray="4.1 2.5"/>', dots: '<circle cx="12" cy="12" r="9" stroke-width="2"/><path d="M7.9 12v.1M12 12v.1M16.1 12v.1"/>', dot: '<circle cx="12" cy="12" r="4.5"/>', what: '<path d="M8.5 8.2a3.6 3.6 0 1 1 5.4 3.1c-1.3.7-1.9 1.4-1.9 2.7M12 18.6v.1"/>', bang: '<path d="M12 4v10M12 19.3v.1"/>',
   moon: '<path d="M20 14.2A8.5 8.5 0 1 1 9.8 4a6.8 6.8 0 0 0 10.2 10.2z"/>',
   pen: '<path d="M4 20l1.2-4.6L16.4 4.2l3.4 3.4L8.6 18.8zM13.8 6.8l3.4 3.4"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>', mouse: '<rect x="5.5" y="2.5" width="13" height="19" rx="6.5"/><path d="M12 2.8a6.3 6.3 0 0 0-6.2 6.2v2H12z" fill="currentColor"/><path d="M12 3v8M6 11h12"/>',
@@ -48,8 +49,8 @@ const ICON = {
 const ico = (n, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n] ?? ICON.dot}</svg>`;
 
 // 各处传来的状态词归成一套
-const STATE = { run: 'busy', running: 'busy', spawn: 'busy', step: 'busy', start: 'busy', think: 'busy', doing: 'busy', in_progress: 'busy', busy: 'busy', working: 'busy', ok: 'done', done: 'done', completed: 'done', fail: 'fail', failed: 'fail', error: 'fail', wait: 'wait', waiting: 'wait', ask: 'wait', needs_input: 'wait', stop: 'stop', killed: 'stop', stopped: 'stop', new: 'new', unread: 'new', lost: 'lost', unknown: 'lost', out: 'out' };
-const MARK = { busy: ['ring', zh`进行中`], done: ['check', zh`已完成`], fail: ['cross', zh`失败`], wait: ['bang', zh`等待你`], stop: ['bar', zh`已停止`], new: ['dot', zh`未查看`], lost: ['what', zh`未知`], out: ['moon', zh`体力用完`], idle: ['dot', zh`未开始`], info: ['bell', zh`消息`] };
+const STATE = { run: 'busy', running: 'busy', spawn: 'busy', step: 'busy', start: 'busy', think: 'busy', doing: 'busy', in_progress: 'busy', busy: 'busy', working: 'busy', ok: 'done', done: 'done', completed: 'done', fail: 'fail', failed: 'fail', error: 'fail', wait: 'wait', waiting: 'wait', ask: 'wait', needs_input: 'wait', stop: 'stop', killed: 'stop', stopped: 'stop', new: 'new', unread: 'new', lost: 'lost', unknown: 'lost', out: 'out', todo: 'todo', pending: 'todo', held: 'held' };
+const MARK = { busy: ['ring', zh`进行中`], done: ['check', zh`已完成`], fail: ['cross', zh`失败`], wait: ['bang', zh`等待你`], stop: ['bar', zh`已停止`], new: ['dot', zh`未查看`], lost: ['what', zh`未知`], out: ['moon', zh`体力用完`], idle: ['dot', zh`未开始`], info: ['bell', zh`消息`], todo: ['dash', zh`未开始`], held: ['dots', zh`停在这条`] };      // todo、held 是待办里的：还没做的是虚线圈，停着的那条是圈里三个点，和客户端一样
 const SES = { wait: zh`等待回答`, fail: zh`出错`, new: zh`未查看`, done: zh`已完成`, busy: zh`进行中`, idle: zh`空闲`, lost: zh`未连接`, stop: zh`已停止`, out: zh`体力用完` };      // 会话的状态，和墙上那块牌子说法一致
 const stateOf = s => STATE[s] ?? (MARK[s] ? s : 'idle');
 const chip = s => { const k = stateOf(s); return `<span class="st ${k}" role="img" aria-label="${MARK[k][1]}">${ico(MARK[k][0])}</span>`; };
@@ -70,12 +71,12 @@ function pile(v, tidy) {
 const RISKY = /\.(exe|msi|msix|bat|cmd|ps1|psm1|vbs|vbe|js|jse|mjs|cjs|wsf|wsh|hta|py|pyw|reg|lnk|scr|com|pif|jar|sh|dll|cpl|msc|url|appref-ms)$/i;   // 打开就等于运行
 function kindOf(f) {
   if (f.kind === 'folder' || f.kind === 'edit' || f.kind === 'note' || f.kind === 'stop') return f.kind;
-  if (RISKY.test(f.name)) return 'script';
+  if (RISKY.test(f.name)) return 'script'; if (f.media) return f.media;
   if (f.kind === 'image' || /\.(png|jpe?g|gif|webp|svg|bmp|ico)$/i.test(f.name)) return 'image';
   if (f.kind === 'page' || f.url || /\.html?$/i.test(f.name)) return 'page';
   return 'file';
 }
-const KIND = { page: zh`网页`, image: zh`图片`, script: zh`脚本或程序`, folder: zh`文件夹`, edit: zh`改过的文件`, note: zh`便条`, stop: zh`停下前写好的`, file: zh`文件` };
+const KIND = { page: zh`网页`, image: zh`图片`, video: zh`视频`, audio: zh`音频`, script: zh`脚本或程序`, folder: zh`文件夹`, edit: zh`改过的文件`, note: zh`便条`, stop: zh`停下前写好的`, file: zh`文件` };
 function fileIcon(f) {
   const k = kindOf(f), ext = (/\.([A-Za-z0-9]{1,5})$/.exec(f.name)?.[1] ?? '').toUpperCase(), ln = 'fill="none" stroke="#1E2A5A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"', box = 'stroke="#1E2A5A" stroke-width="2.2" stroke-linejoin="round"';
   let s;
@@ -83,7 +84,7 @@ function fileIcon(f) {
   else if (k === 'page') s = `<path d="M2.5 5h41v43h-41z" fill="#fff" ${box}/><path d="M2.5 5h41v9h-41z" fill="#1A94F2" ${box}/><path d="M7.5 9.5v.1M12 9.5v.1" ${ln}/><path d="M8.5 20.5h13M8.5 26.5h9" ${ln}/><path d="M27 20h11v9H27z" fill="#FFD0A6" ${box}/>`;
   else {
     s = `<path d="M5 2.5h24L41 14v35.5H5z" fill="#fff" ${box}/><path d="M29 2.5V14h12" fill="#FFD0A6" ${box}/>`;
-    s += k === 'image' ? `<circle cx="15" cy="15" r="3.4" fill="#FFD92B" ${box}/><path d="M9.5 32l9-9 6 6 4-4 7.5 7z" fill="#3FCF9F" ${box}/>` : k === 'script' ? `<path d="m12 17 6 5.5-6 5.5M22 29h10" ${ln}/>` : k === 'edit' ? `<path d="m13 29 1.4-5L25 13.5l3.7 3.7L18 28z" fill="#FFD92B" ${box}/><path d="M24 30h9" ${ln}/>` : `<path d="M12 16h11M12 22.5h21M12 29h15" ${ln}/>`;
+    s += k === 'image' ? `<circle cx="15" cy="15" r="3.4" fill="#FFD92B" ${box}/><path d="M9.5 32l9-9 6 6 4-4 7.5 7z" fill="#3FCF9F" ${box}/>` : k === 'video' ? `<path d="M17 15.5v15l12.5-7.5z" fill="#FFD92B" ${box}/>` : k === 'audio' ? `<path d="M18.5 28.5V17l11-3v11.5" ${ln}/><circle cx="15.4" cy="28.6" r="3.1" fill="#FFD92B" ${box}/><circle cx="26.4" cy="25.6" r="3.1" fill="#FFD92B" ${box}/>` : k === 'script' ? `<path d="m12 17 6 5.5-6 5.5M22 29h10" ${ln}/>` : k === 'edit' ? `<path d="m13 29 1.4-5L25 13.5l3.7 3.7L18 28z" fill="#FFD92B" ${box}/><path d="M24 30h9" ${ln}/>` : `<path d="M12 16h11M12 22.5h21M12 29h15" ${ln}/>`;
   }
   if (ext && k !== 'folder') s += `<rect x="${k === 'page' ? 2.5 : 5}" y="36" width="${k === 'page' ? 41 : 36}" height="13.5" fill="#1E2A5A"/><text x="23" y="46.3" text-anchor="middle" font-family="JetBrains Mono,Consolas,monospace" font-weight="700" font-size="${ext.length > 4 ? 8.5 : 10}" fill="#FFF8EC">${esc(ext)}</text>`;
   return `<svg class="ft" viewBox="0 0 46 52" aria-hidden="true">${s}</svg>`;
@@ -92,15 +93,23 @@ const sizeOf = n => typeof n !== 'number' ? (n ?? '') : n < 1024 ? n + ' B' : n 
 const shortPath = p => String(p ?? '').replace(/\\/g, '/').replace(/^[A-Za-z]:\/Users\/[^/]+\//i, '~/');   // 用户名不上屏幕
 
 // ---- 小号 Markdown：先拆出代码，再转义，最后才加标签，原文里的 HTML 永远只是字 ----
-function inline(src) {
-  const code = [], urls = [];                                                  // 代码、网址先换成记号，最后才放回去：别的规矩认不到它们里头去
-  let s = esc(String(src).replace(/[\u0001-\u0003]/g, '').replace(/(`+)(.+?)\1/g, (_, q, c) => `\u0001${code.push(c.trim()) - 1}\u0001`));
-  s = s.replace(/!\[([^\]]*)\]\([^()]*(?:\([^()]*\)[^()]*)*\)/g, (_, t) => zh`［图片：${t}］`)      // 网址、路径里带一对括号的，后面跟着标题的，都认得
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s()]+(?:\([^\s()]*\)[^\s()]*)*)(?:\s+&quot;[^)]*?&quot;)?\)/g, (_, t, u) => `\u0002${urls.push(u) - 1}\u0002${t}\u0003`).replace(/\[([^\]]+)\]\((?!https?:)[^\s()]+(?:\([^()]*\)[^\s()]*)*\)/g, '<b class="fl">$1</b>')      // 指着本机文件的链接只留名字：点不开的就别长得像能点
+// art：话里插着的图往哪放、上哪取。l 收着这一段里的每张图，at 把写着的路径换成取图的地址，不是这台电脑上的给 null。没给 art 的，图只写名字
+function inline(src, art) {
+  const code = [], urls = [], pics = [];                                       // 代码、网址、图先换成记号，最后才放回去：别的规矩认不到它们里头去
+  let s = esc(String(src).replace(/[\u0001-\u0004]/g, '').replace(/(`+)(.+?)\1/g, (_, q, c) => `\u0001${code.push(c.trim()) - 1}\u0001`)
+    .replace(IMG, (_, t, u) => {                                               // 路径里带一对括号的、有空格的、后面跟着标题的，都认得
+      const raw = x => x.replace(/\u0001(\d+)\u0001/g, (_, i) => code[i]).trim(); let to = raw(u); const q = to.at(-1), i = /["']/.test(q ?? '') ? to.lastIndexOf(q, to.length - 2) : -1; if (i > 0 && /\s/.test(to[i - 1])) to = to.slice(0, i).trim(); to = to.replace(/^<(.*)>$/, '$1'); if (!to) return '';
+      const url = art?.at(to), name = raw(t) || to.split(/[\\/]/).pop(), say = zh`［图片：${name}］`;      // 没写说明的只报文件名：整条路径里有用户名，不上屏幕
+      pics.push({ say, html: url ? `<button type="button" class="pic art" data-a="pic" data-p="${art.l.push({ name: to, say: name, url }) - 1}" aria-label="${zh`放大看 ${esc(name)}`}"></button>` : /^https?:\/\/[^\s"<>]+$/i.test(to) ? `<a href="${esc(to)}" target="_blank" rel="noopener noreferrer">${esc(say)}</a>` : esc(say) }); return `\u0004${pics.length - 1}\u0004`;      // 网上的图不去取，点了用你平时的浏览器看，和客户端一样
+    }));
+  const word = t => t.replace(/\u0004(\d+)\u0004/g, (_, i) => esc(pics[i].say));      // 链接的字里套着图的：只留名字
+  // 网址里不许夹着记号：记号最后会换成一整段标签，夹在 href 里就把引号撑破了，等于谁的话都能往页面里塞东西
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s()\u0001-\u0004]+(?:\([^\s()\u0001-\u0004]*\)[^\s()\u0001-\u0004]*)*)(?:\s+&quot;[^)]*?&quot;)?\)/g, (_, t, u) => `\u0002${urls.push(u) - 1}\u0002${word(t)}\u0003`).replace(/\[([^\]]+)\]\((?!https?:)[^\s()\u0001-\u0004]+(?:\([^()\u0001-\u0004]*\)[^\s()\u0001-\u0004]*)*\)/g, (_, t) => `<b class="fl">${word(t)}</b>`)      // 指着本机文件的链接只留名字：点不开的就别长得像能点
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*\w])\*([^*\s][^*]*)\*(?!\w)/g, '$1<em>$2</em>').replace(/~~(.+?)~~/g, '<s>$1</s>');
-  return s.replace(/\u0002(\d+)\u0002/g, (_, i) => `<a href="${urls[i]}" target="_blank" rel="noopener noreferrer">`).replace(/\u0003/g, '</a>').replace(/\u0001(\d+)\u0001/g, (_, i) => `<code>${esc(code[i])}</code>`);
+  return s.replace(/\u0002(\d+)\u0002/g, (_, i) => `<a href="${urls[i]}" target="_blank" rel="noopener noreferrer">`).replace(/\u0003/g, '</a>').replace(/\u0001(\d+)\u0001/g, (_, i) => `<code>${esc(code[i])}</code>`).replace(/\u0004(\d+)\u0004/g, (_, i) => pics[i].html);
 }
-export function markdown(src) {
+export function markdown(src, art) {
+  const inl = s => inline(s, art);
   const L = String(src ?? '').replace(/\u0001/g, '').replace(/\r\n?/g, '\n').split('\n'), out = [];
   const cells = r => r.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
   const ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/, special = l => /^\s*(```|~~~|#{1,6}\s|>|([-*_])(\s*\2){2,}\s*$)/.test(l) || ITEM.test(l);
@@ -112,13 +121,13 @@ export function markdown(src) {
       const diff = /diff/.test(l), row = s => (diff && /^[+-]/.test(s) ? `<span class="${s[0] === '+' ? 'add' : 'del'}">${esc(s)}</span>` : esc(s));      // 改过的文件：加的绿、删的红
       out.push(`<div class="cb"><button type="button" data-a="code">${zh`复制`}</button><pre tabindex="0"><code>${body.map(row).join('\n')}</code></pre></div>`); continue;
     }
-    if (m = /^\s*(#{1,6})\s+(.*?)\s*#*$/.exec(l)) { const n = Math.min(3, m[1].length); out.push(`<h${n}>${inline(m[2])}</h${n}>`); i++; continue; }
+    if (m = /^\s*(#{1,6})\s+(.*?)\s*#*$/.exec(l)) { const n = Math.min(3, m[1].length); out.push(`<h${n}>${inl(m[2])}</h${n}>`); i++; continue; }
     if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { out.push('<hr>'); i++; continue; }
     if (l.includes('|') && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(L[i + 1] ?? '') && L[i + 1].includes('-')) {
       const head = cells(l), rows = []; for (i += 2; i < L.length && L[i].includes('|'); i++) rows.push(cells(L[i]));
-      out.push(`<div class="tb" tabindex="0"><table><thead><tr>${head.map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${head.map((_, k) => `<td>${inline(r[k] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`); continue;
+      out.push(`<div class="tb" tabindex="0"><table><thead><tr>${head.map(c => `<th>${inl(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${head.map((_, k) => `<td>${inl(r[k] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`); continue;
     }
-    if (/^\s*>/.test(l)) { const b = []; for (; i < L.length && /^\s*>/.test(L[i]); i++) b.push(L[i].replace(/^\s*>\s?/, '')); out.push(`<blockquote>${markdown(b.join('\n'))}</blockquote>`); continue; }
+    if (/^\s*>/.test(l)) { const b = []; for (; i < L.length && /^\s*>/.test(L[i]); i++) b.push(L[i].replace(/^\s*>\s?/, '')); out.push(`<blockquote>${markdown(b.join('\n'), art)}</blockquote>`); continue; }
     if (m = ITEM.exec(l)) {
       const num = /\d/.test(m[2]), it = [];
       for (; i < L.length; i++) {
@@ -126,10 +135,10 @@ export function markdown(src) {
         if (q) { const task = /^\[([ xX])\]\s+/.exec(q[3]); it.push({ d: Math.min(3, q[1].replace(/\t/g, '  ').length >> 1), v: parseInt(q[2]) || 0, c: task && (task[1] === ' ' ? 0 : 1), t: task ? q[3].slice(task[0].length) : q[3] }); }
         else if (/^\s{2,}\S/.test(L[i])) it.at(-1).t += ' ' + L[i].trim(); else break;
       }
-      const tag = num ? 'ol' : 'ul'; out.push(`<${tag}>${it.map(x => `<li style="--d:${x.d}"${num && x.v ? ` value="${x.v}"` : ''}${x.c != null ? ` data-c="${x.c}"` : ''}>${inline(x.t)}</li>`).join('')}</${tag}>`); continue;
+      const tag = num ? 'ol' : 'ul'; out.push(`<${tag}>${it.map(x => `<li style="--d:${x.d}"${num && x.v ? ` value="${x.v}"` : ''}${x.c != null ? ` data-c="${x.c}"` : ''}>${inl(x.t)}</li>`).join('')}</${tag}>`); continue;
     }
     const p = [l]; for (i++; i < L.length && L[i].trim() && !special(L[i]); i++) p.push(L[i]);
-    out.push(`<p>${p.map(inline).join('<br>')}</p>`);
+    out.push(`<p>${p.map(inl).join('<br>').replace(/(?:<br>)?(<button type="button" class="pic art"[^>]*><\/button>)(?:<br>)?/g, '$1')}</p>`);      // 图自己占一行，前后不用再换行
   }
   return out.join('');
 }
@@ -137,7 +146,7 @@ export function markdown(src) {
 export async function init() {
   const root = document.getElementById('ui'); root.innerHTML = '';
   const put = (cls, tag = 'div') => { const n = el(tag, cls + ' off'); root.append(n); return n; };
-  const show = (n, on) => n.classList.toggle('off', !on);
+  const quiet = n => { for (const m of n.querySelectorAll('video,audio')) m.pause(); }, show = (n, on) => { if (!on && !n.classList.contains('off')) quiet(n); n.classList.toggle('off', !on); };      // 窗口一收，里头正放着的也停
   const fill = (n, html) => { if (n.src_ === html) return false; n.src_ = html; n.style.setProperty('--sp', -(W.t % 1.4).toFixed(2) + 's'); n.innerHTML = html; return true; };   // 数据半秒来一次，没变就不重画，转圈也不跳
   const patch = (n, html) => { if (n.src_ === html) return; n.src_ = html; const t = document.createElement('template'); t.innerHTML = html; morph(n, t.content); };
   const slow = W.q.get('answer') !== 'auto';       // 定稿：数字键只选中，按 Enter 才交，没有倒计时。网址加 ?answer=auto 可以比较"选中 1.5 秒后自动交"
@@ -230,6 +239,7 @@ export async function init() {
   // 台上的输出内容：点牌子或按 C，站在哪都能看，看过的也能再看
   function collect() { if (busy()) return false; if (ov.on) setOver(false); bus.emit('use', 'goods'); return true; }
   // 待办清单一份两用：总览列全部，会话牌写当前这条
+  const atIt = t => /^(busy|held)$/.test(stateOf(t.status));                     // 正在做的那条，停着的也算
   function todo(list = []) {
     D.todos = list; const at = list.findIndex(t => stateOf(t.status) === 'busy');
     session({ todo: at >= 0 ? list[at].text : '', n: list.filter(t => stateOf(t.status) === 'done').length, total: list.length });
@@ -285,14 +295,15 @@ export async function init() {
     if (side === 'l' && toasts.length && !under) by = Math.max(by, Math.min(nTos.offsetTop + nTos.offsetHeight + bh * s / 2 + 12 * unit, h - 120 * unit));      // 左边有通知：让到它下面
     if (side) { popY = popY === null || W.reduce ? by : popY + (by - popY) * (1 - Math.exp(-6 * dt)); by = popY; } else popY = null;
     if (side !== popSide || !b.dataset.s) { popSide = side; b.dataset.s = side || 'on'; popBox = null; } const far = b.lastChild, txt = side || p?.walled?.(popAt) ? zh`${Math.max(1, Math.round(d))} 米` : ''; if (far.textContent !== txt) { far.textContent = txt; popBox = null; }
-    nPop.style.transform = `translate(${bx.toFixed(1)}px,${by.toFixed(1)}px)`; const tx = clamp(x - bx, -hw + 40 * unit, hw - 40 * unit).toFixed(1) + 'px'; if (b.style.scale !== String(s)) b.style.scale = s; if (b.tx_ !== tx) b.style.setProperty('--tx', b.tx_ = tx);      // 每帧只挪位置；大小和尖角变了才重画
+    let ux = 0, uy = 0; if (!side && W.sway?.on) { const calm = W.swayed(); cam.updateMatrixWorld(); _v.copy(popAt); _v.y += 0.1; _v.project(cam); calm(); ux = (_v.x + 1) / 2 * w - x; uy = (1 - _v.y) / 2 * h - y; }      // 走着的时候，她的头跟着画面起伏，气泡也跟着挪同样多，不然两个会上下错开
+    nPop.style.transform = `translate(${(bx + ux).toFixed(1)}px,${(by + uy).toFixed(1)}px)`; const tx = clamp(x - bx, -hw + 40 * unit, hw - 40 * unit).toFixed(1) + 'px'; if (b.style.scale !== String(s)) b.style.scale = s; if (b.tx_ !== tx) b.style.setProperty('--tx', b.tx_ = tx);      // 每帧只挪位置；大小和尖角变了才重画
   }
 
   // ---- 字幕：边干边说。积压超过两句就跳到最新 ----
   const lines = []; let line = null;
   function sub(text, keep) {                                    // keep：她做完那一句，多停一会儿
     if (!text) { lines.length = 0; line = null; show(nSub, false); return; }
-    const t = plain(String(text).replace(/```[\s\S]*?(```|$)/g, m => zh` 代码 ${Math.max(1, m.split('\n').length - 2)} 行 `)).trim(); if (!t) return;
+    const t = plain(aloud(text).replace(/```[\s\S]*?(```|$)/g, m => zh` 代码 ${Math.max(1, m.split('\n').length - 2)} 行 `)).trim(); if (!t) return;
     lines.push({ t, keep }); if (lines.length > 2) lines.splice(0, lines.length - 1);
   }
   function runSub() {
@@ -344,7 +355,7 @@ export async function init() {
   }
 
   // 你过来答题、说话、看总结：盖在上面的菜单、总览、长纸、输出内容先让开
-  function makeWay() { if (menu.on) setMenu(false); if (paper.on) shutPaper(); if (ov.on) setOver(false); if (rep.on) shutRep(); if (goods.on) shutGoods({ closed: true }); }
+  function makeWay() { if (menu.on) setMenu(false); if (paper.on) shutPaper(true); if (ov.on) setOver(false); if (rep.on) shutRep(); if (goods.on) shutGoods({ closed: true }); }
 
   // ---- 提问 ----
   const labels = (A, i) => A.qs[i].options.filter((_, k) => A.sel[i].has(k)).map(x => x.label);
@@ -482,9 +493,10 @@ export async function init() {
   // ---- 全文：一张长纸 ----
   const paper = { on: false, log: null };
   function openPaper(o) {
+    const art = artOf(o.dir); paper.was = paper.on ? (paper.log ? { rows: paper.log.rows, open: paper.log.open, top: paper.log.u.scrollTop } : paper.was) : null;      // 从"回看"里点开的：收起来还回到刚才看的那儿
     paper.todo = false; paper.log = null; nPaper.classList.remove('tds'); paper.on = true; paper.at = W.ut; paper.src = String(o.copy ?? o.text ?? ''); const at = document.activeElement; paper.from = nRep.contains(at) ? at : rep.on ? rep.log?.u : null;      // 鼠标点过的按钮不留焦点，文件又要现取，这时候焦点多半已经不在那儿了：说话窗口开着就算从那儿来的
-    nPaper.innerHTML = `<header><b>${o.title ? pv(o.title) : zh`全文`}</b>${o.cut ? `<small>${zh`太长，只显示开头`}</small>` : ''}${btn('copyall', ico('copy') + (o.cut ? zh`复制这段` : zh`复制全文`), '')}${btn('shut', zh`收起`, 'Esc')}</header><div class="rg"></div><div class="md" tabindex="0">${markdown(o.text)}</div>`;
-    show(nPaper, true); modes(); nPaper.lastChild.focus({ preventScroll: true });
+    nPaper.innerHTML = `<header><b>${o.title ? pv(o.title) : zh`全文`}</b>${o.cut ? `<small>${zh`太长，只显示开头`}</small>` : ''}${btn('copyall', ico('copy') + (o.cut ? zh`复制这段` : zh`复制全文`), '')}${btn('shut', zh`收起`, 'Esc')}</header><div class="rg"></div><div class="md" tabindex="0">${markdown(o.text, art)}</div>`;
+    hang(nPaper.lastChild, art.l); show(nPaper, true); modes(); nPaper.lastChild.focus({ preventScroll: true });
   }
   // 完整待办：板子上写不下的，走到板前按 E，从头看到尾。她一边做，这张纸一边跟着改
   function openTodo() {
@@ -492,12 +504,13 @@ export async function init() {
     paper.on = paper.todo = true; paper.log = null; paper.at = W.ut; paper.src = ''; nPaper.classList.add('tds'); nPaper.innerHTML = `<header><b>${zh`待办`}</b><span class="n"></span><span class="bar"><i></i></span>${btn('shut', zh`收起`, 'Esc')}</header><div class="rg"></div><ol class="md" tabindex="0"></ol>`; show(nPaper, true); modes(); drawTodo(true); nPaper.lastChild.focus({ preventScroll: true }); return true;
   }
   function drawTodo(first) {
-    const u = nPaper.lastChild, stay = !first && Math.abs(u.scrollTop - paper.top) > 4 ? u.scrollTop : null, n = D.todos.length, nd = D.todos.filter(t => stateOf(t.status) === 'done').length;
-    nPaper.querySelector('.n').innerHTML = `${nd}<small> / ${n}</small>`; nPaper.querySelector('.bar i').style.width = nd / n * 100 + '%';
-    u.innerHTML = D.todos.map((t, i) => { const k = stateOf(t.status); return `<li class="${k === 'busy' ? 'now' : k === 'done' ? 'past' : ''}"><span class="no">${i + 1}</span>${chip(k)}<span class="w">${pv(t.text)}</span>${k === 'busy' ? `<em>${zh`进行中`}</em>` : ''}</li>`; }).join('');
+    if (D.todos.length) paper.l = D.todos; const u = nPaper.lastChild, l = paper.l, stay = !first && Math.abs(u.scrollTop - paper.top) > 4 ? u.scrollTop : null, n = l.length, nd = l.filter(t => stateOf(t.status) === 'done').length;      // 她做完一轮，单子就收掉了：你正开着的这张留着，等你自己收
+    nPaper.querySelector('.n').innerHTML = `${nd}<small> / ${n}</small>${D.prior ? `<small class="pr">${zh`你插话之前定的`}</small>` : ''}`; nPaper.querySelector('.bar i').style.width = nd / n * 100 + '%';
+    u.innerHTML = l.map((t, i) => { const k = stateOf(t.status); return `<li class="${atIt(t) ? 'now' : k === 'done' ? 'past' : ''}"><span class="no">${i + 1}</span>${chip(k)}<span class="w">${pv(t.text)}</span>${atIt(t) ? `<em class="${k}">${MARK[k][1]}</em>` : ''}</li>`; }).join('');
     const li = u.querySelector('.now') ?? u.querySelector('li:not(.past)'); u.scrollTop = stay ?? (li ? li.offsetTop - u.offsetTop - u.clientHeight * 0.3 : 0); paper.top = stay == null ? u.scrollTop : -99;      // 你自己滚过就留在你看的地方，没滚过就跟着她做到的那条走
   }
-  const shutPaper = () => { paper.on = paper.todo = false; paper.log = null; nPaper.classList.remove('tds'); show(nPaper, false); root.classList.remove('peek'); if (cur) cur.A.at = W.ut; modes(); if (paper.from && rep.on) (rep.ink ? inkBox() : paper.from.isConnected ? paper.from : rep.log.u).focus({ preventScroll: true }); paper.from = null; };
+  // all：连同底下的"回看"一起收
+  const shutPaper = all => { const was = paper.was; paper.was = null; if (was && all !== true) { openLog(was.rows); const v = paper.log; v.open = was.open; drawLog(v, 'fold'); v.u.scrollTop = was.top; return; } paper.on = paper.todo = false; paper.log = null; nPaper.classList.remove('tds'); show(nPaper, false); root.classList.remove('peek'); if (cur) cur.A.at = W.ut; modes(); if (paper.from && rep.on) (rep.ink ? inkBox() : paper.from.isConnected ? paper.from : rep.log.u).focus({ preventScroll: true }); paper.from = null; };
   nPaper.onclick = e => { const b = e.target.closest('[data-a]'), a = b?.dataset.a; if (a === 'shut') shutPaper(); else if (a === 'copyall') copy(paper.log ? logText(paper.log.rows) : paper.src); else if (b) logClick(paper.log, b, e); };
   function copy(text) { const ok = () => toast({ safe: true, title: zh`复制好了`, level: 'done' }); navigator.clipboard?.writeText(text).then(ok, () => toast({ safe: true, title: zh`没复制上`, text: zh`浏览器没给剪贴板权限`, level: 'fail' })); }
 
@@ -520,7 +533,16 @@ export async function init() {
     if (r.kind === 'ask') { const l = r.list ?? [], x = Cl.line(r); return l.some(q => q.a) ? `<dl class="qa${l.length < 2 ? ' one' : ''}">${l.map(q => `<dt>${esc(q.q)}</dt><dd${q.a ? '' : ' class="no"'}>${esc(q.a || Cl.ASK.miss)}</dd>`).join('')}</dl>` : lineOf(`<span class="fd">${wordOf(x)}<em>${Cl.ASK.none}</em></span>`); }
     // 她收尾时问你的那句：没人答的、她还没说上收尾话的（left）先展开，别的先收着，和客户端一样
     if (r.kind === 'wrap') { const k = String(r.n), on = open.has(k) !== !!r.left, more = r.recap?.length || r.acts?.length; return `<div class="qa wp">${more ? foldBtn(k, on, esc(r.text)) : `<span class="fd">${esc(r.text)}</span>`}${on ? `<p>${(r.recap ?? []).map(esc).join('<br>')}</p>${r.acts?.length ? `<ul>${r.acts.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}` : ''}</div>`; }
-    const x = Cl.line(r); return lineOf(`<span class="fd">${wordOf(x, true)}${tailOf(x)}</span>`);
+    const x = Cl.line(r); return lineOf(`<span class="fd">${wordOf(x, true)}${tailOf(x)}</span>`) + (r.kind === 'send' && r.cap ? `<div class="dim">${r.md_ ??= markdown(r.cap)}</div>` : '');      // 文件没发成，附的那句还在，写淡一点
+  }
+  // 她发给你的文件（见 client.js 的 gave）：附的那句当正文写，底下摆文件。都是图的，照原来的比例直接摆出来，只缩不放，最宽 32 个字、最高 24 个字（客户端是 480×360，正文一个字 15）；图和别的混着发，一样缩成方块；没有图的，一个文件一条。点图放大，点别的先预览，看不了的打开所在位置
+  // 视频、音频和客户端一样，直接放：视频和图一样大，和别的混着发就小一号；音频是一条带名字的播放条。放不了的（没这个文件了、旧的小程序还不会给），退回成一条文件
+  const fileBar = (f, i) => `<button type="button" class="fc" data-a="file" data-s="${i}"><b>${esc((/\.([A-Za-z0-9]{1,8})$/.exec(f.name)?.[1] ?? 'file').toUpperCase())}</b><span>${esc(f.name)}</span><small>${esc(sizeOf(f.size))}</small></button>`;
+  function gaveHtml(r) {
+    const pics = r.sends.filter(isPic), mix = r.sends.some(f => isPic(f) || isClip(f)) && !r.sends.every(isPic) && !r.sends.every(isClip), em = n => n.toFixed(2) + 'em';
+    const big = (f, i) => picBtn(f, i).replace('class="pic"', f.w > 0 && f.h > 0 ? `class="pic big" style="width:${em(Math.min(f.w / 15, 32, 24 * f.w / f.h))};aspect-ratio:${f.w}/${f.h}"` : 'class="pic big any"');
+    const one = (f, i) => { const p = pics.indexOf(f); if (isClip(f)) return `<div class="mv ${f.media}" data-m="${i}">${f.media === 'audio' ? `<span>${esc(f.name)}</span>` : ''}</div>`; return p >= 0 ? (mix ? picBtn(f, p).replace('class="pic"', 'class="pic sq"') : big(f, p)) : fileBar(f, i); };
+    return `${r.cap ? (r.md_ ??= markdown(r.cap, r.art_ = artOf())) : ''}${r.sends.length ? `<div class="gv${mix ? ' mix' : ''}">${r.sends.map(one).join('')}</div>` : ''}`;
   }
   // 她最后那段话底下的单子：这一轮改了哪些文件。右边的条是加减多少行，指着那一行就换成数字。同名的两个，后面写上在哪个文件夹
   // vow：客户端那边是"撤销"的位置，写一句不保证一样。它有时只数一轮的后半段，我们没法知道它从哪儿数起。示范里没有客户端可比，不写
@@ -530,9 +552,9 @@ export async function init() {
     const row = f => { const i = pics.indexOf(f), pic = i < 0 ? '' : picBtn(f, i), n = pic ? '' : num(f), end = one ? (n && `<span>${n}</span>`) + vow + pic : pic || (n && `<span class="br">${bar(f.plus, 'a', 9)}${bar(f.minus, 'd', 12)}</span><span class="nm">${n}</span>`); return `<li>${mark(f)}<span>${esc(f.name)}</span>${home(f)}${tag(f)}${end}</li>`; };
     return `${one ? '' : `<div class="hd"><span>${c.title}${num(c)}</span>${vow}</div>`}<ul>${(on ? l : l.slice(0, c.show)).map(row).join('')}</ul>${l.length > c.show ? `<button type="button" class="mo" data-a="fold" data-k="${k}" aria-expanded="${on}">${on ? c.less : c.more(l.length - c.show)}</button>` : ''}`;
   }
-  const picBtn = (p, i) => `<button type="button" class="pic" data-a="pic" data-p="${i}" aria-label="${p.name == null ? zh`放大看 这张图` : zh`放大看 ${esc(p.name)}`}"></button>`, isPic = f => kindOf(f) === 'image' && (f.draw || f.url);
+  const picBtn = (p, i) => `<button type="button" class="pic" data-a="pic" data-p="${i}" aria-label="${p.name == null ? zh`放大看 这张图` : zh`放大看 ${esc(p.name)}`}"></button>`, isPic = f => kindOf(f) === 'image' && (f.draw || f.url), isClip = f => !!f.media && !!f.url;
   function openLog(rows) {
-    if (ov.on) setOver(false); if (devOpen) dev({ open: false });
+    paper.was = null; if (ov.on) setOver(false); if (devOpen) dev({ open: false });
     paper.todo = false; nPaper.classList.remove('tds'); Object.assign(paper, { on: true, at: W.ut, src: '' });
     nPaper.innerHTML = `<header><b>${zh`回看`}</b>${btn('copyall', ico('copy') + zh`复制全文`, '')}${btn('shut', zh`收起`, 'Esc')}</header><div class="rg"></div><div class="md log" tabindex="0"></div>`;
     paper.log = logView(nPaper.lastChild, rows); show(nPaper, true); modes(); drawLog(paper.log, 'open'); nPaper.lastChild.focus({ preventScroll: true });
@@ -546,45 +568,99 @@ export async function init() {
   const nearEnd = u => u.scrollHeight - u.clientHeight - u.scrollTop < 24 * unit;
   function drawLog(v, why) {
     const h = v.rows[0], was = v.head; v.head = h; if (h && was && h.n === was.n && (h.who !== was.who || h.text !== was.text)) v.open.clear();      // 重摆以后，头几条要是没了，编号就对不上了：展开的都收起来
-    const u = v.u, box = v.roll(), low = why === 'open' || (why !== 'fold' && !v.stay && nearEnd(box)), out = [], now = W.mods.director?.atHand?.(), all = Cl.blocks(v.rows), end = all[all.length - 1], last = v.rows.findLast(r => r.who === 'you')?.n ?? 0, idle = W.mods.director?.S.model === 'idle'; v.stale = false;
-    if (now) { if (end?.l && (!end.quiet || now.length)) end.now = now; else if (now.length) all.push({ k: 'now', l: [], now }); }      // 还在干活：最底下那一组没收尾
+    const u = v.u, box = v.roll(), low = why === 'open' || (why !== 'fold' && !v.stay && nearEnd(box)), out = [], now = W.mods.director?.atHand?.(), all = Cl.blocks(v.rows, now ?? []), last = v.rows.findLast(r => r.who === 'you')?.n ?? 0, idle = W.mods.director?.S.model === 'idle'; v.stale = false;
+    const end = all[all.length - 1]; if (now && !now.length && end?.l && !end.quiet) end.now = [];      // 还在干活，两件之间的空当：最底下那一组没收尾，接着写上一件
     for (const { r, k, ...g } of all) {
       if (g.l) { const b = { cls: 'op', k, ...g, rest: idle || k < last, pics: g.l.filter(x => x.pic).map(x => x.pic) }; b.html = opHtml({ ...b }, v.open); out.push(b); continue; }
+      if (Cl.gave(r)) { const html = gaveHtml(r); out.push({ cls: 'cl', k, pics: r.sends.filter(isPic), sends: r.sends, art: r.art_?.l, html }); continue; }
       if (r.who === 'do') { out.push({ cls: 'op', k, html: loneHtml(r, v.open) }); continue; }
       const b = { cls: { you: 'me', mark: 'sys', files: 'fs' }[r.who] ?? 'cl', k: r.n, pics: r.files?.filter(isPic) ?? [] }; out.push(b);
-      b.html = r.who === 'you' ? `<time>${[r.tag && esc(r.tag), r.at && hm(r.at)].filter(Boolean).join(' · ')}</time><p>${mine(r.text)}</p>` : r.who === 'mark' ? `${chip(r.bad ? 'fail' : 'stop')}<span>${esc(r.text)}</span>` : r.who === 'files' ? editedHtml(r.files, b.pics, 'f' + r.n, v.open.has('f' + r.n)) : (r.md_ ??= markdown(r.text));
+      b.html = r.who === 'you' ? `<time>${[r.tag && esc(r.tag), r.at && hm(r.at)].filter(Boolean).join(' · ')}</time><p>${mine(r.text)}</p>` : r.who === 'mark' ? `${chip(r.bad ? 'fail' : 'stop')}<span>${esc(r.text)}</span>` : r.who === 'files' ? editedHtml(r.files, b.pics, 'f' + r.n, v.open.has('f' + r.n)) : (r.md_ ??= markdown(r.text, r.art_ = artOf()));
+      if (b.cls === 'cl') b.art = r.art_?.l;
     }
+    const playing = new Map([...u.querySelectorAll('video,audio')].filter(m => !m.paused).map(m => [m.file_?.path, m]));      // 正放着的：它在的那一段要是得重画，还用原来那个
     const keep = new Set(out.map(b => b.k)); for (const n of [...u.children]) if (!keep.has(n.k_)) n.remove();      // 按编号对：记满以后从头上删掉几条，只动最上面那段，你看着的不挪
-    out.forEach((b, i) => { const n = u.children[i], same = n?.k_ === b.k; if (same && n.src_ === b.html) return; const x = el('div', b.cls, b.html); x.src_ = b.html; x.k_ = b.k; for (const q of x.querySelectorAll('[data-p]')) { q.pic = b.pics[+q.dataset.p]; q.append(picOf(q.pic, 240, 160) ?? el('span')); } same ? n.replaceWith(x) : u.insertBefore(x, n ?? null); });
+    const had = new Map([...u.children].map(n => [n.k_, n])), eyeing = () => { const b = box.getBoundingClientRect(); return [...u.querySelectorAll('video')].some(m => { const a = m.getBoundingClientRect(); return !m.paused && a.bottom > b.top && a.top < b.bottom; }); }, grew = () => { if (v !== paper.log && v !== rep.log) return; if (!v.stay) { if (v.low && !eyeing()) box.scrollTop = box.scrollHeight; } else if (!v.mine) startAt(); };      // eyeing：正看着一段视频，来了新的也不把它推走
+    out.forEach((b, i) => {
+      let x = had.get(b.k); const at = u.children[i];
+      if (x?.src_ !== b.html) {
+        const n = el('div', b.cls, b.html); n.src_ = b.html; n.k_ = b.k; for (const q of n.querySelectorAll('[data-s]')) q.file = b.sends[+q.dataset.s]; if (b.art?.length) hang(n, b.art, grew); for (const q of n.querySelectorAll('[data-m]')) {
+          const i = +q.dataset.m, f = b.sends[i], on = playing.get(f.path); playing.delete(f.path);
+          q.append(on ?? clipOf(f, { small: !!q.closest('.mix'), then: grew, flat: () => { v.stale = true; }, gone: m => { const t = el('div', '', fileBar(f, i)).firstChild; t.file = { ...f, url: null }; m.closest('.mv')?.replaceWith(t); } }));      // 点它就打开所在位置；收起再打开，会再试一次
+        }
+        for (const q of n.querySelectorAll('[data-p]:not(.art)')) { q.pic = b.pics[+q.dataset.p]; const i = picOf(q.pic, 480, 360, b.sends && (() => { v.stale = true; })) ?? el('span'); if (q.classList.contains('any')) i.onload = grew; q.append(i); }
+        x ? x.replaceWith(n) : u.insertBefore(n, at ?? null); x = n;
+      }
+      if (u.children[i] !== x) u.insertBefore(x, u.children[i] ?? null);      // 先后换了：挪过去，不另画一份
+    });
     if (!u.firstChild) u.append(el('p', 'nil', zh`这里会记下你们说过的话，和她做过的每一步`));
-    if (low) box.scrollTop = box.scrollHeight;
+    if (low && !eyeing()) box.scrollTop = box.scrollHeight; v.low = low; if (!v.eye) { v.eye = true; box.addEventListener('scroll', () => { v.low = nearEnd(box); }); }      // 话里的图晚一步才读出来，会把下面撑长：正停在最底下的（low），还得在最底下；从总结开头看起、你还没动过手的（mine），还从开头看起
   }
   // 记录里点得动的：折起来的那一行、图、代码块的"复制"。展开时点的那一行留在原地，下面的往下推：浏览器默认会反过来，把展开的顶到上面看不见的地方
   function logClick(v, b, e) {
-    const a = b.dataset.a; if (a === 'code') copy(b.nextSibling.textContent); else if (a === 'pic') zoom(b.pic); else if (a !== 'fold' || !v) return false;
+    const a = b.dataset.a; if (a === 'code') copy(b.nextSibling.textContent); else if (a === 'pic') zoom(b.pic); else if (a === 'file') openFile(b.file, MAIN(b.file), rep.o?.onPreview); else if (a !== 'fold' || !v) return false;
     else { const k = b.dataset.k, box = v.roll(); if (!v.open.delete(k)) v.open.add(k); box.style.overflowAnchor = 'none'; drawLog(v, 'fold'); void box.offsetHeight; box.style.overflowAnchor = ''; if (!e.detail) v.u.querySelector(`[data-k="${k}"]`)?.focus(); } return true;
   }
   const logText = rows => Cl.blocks(rows).map(({ r, l }) => {
-    const row = x => { const y = Cl.line(x); return `- ${y.v}${y.o ? ' ' + y.o : ''}${y.end ? zh`（${Cl.END[y.end]}）` : ''}`; }; if (l) return l.map(row).join('\n'); if (r.who === 'do') return r.kind === 'ask' ? (r.list ?? []).map(q => `- ${q.q}\n  ${q.a || Cl.ASK.miss}`).join('\n') : r.kind === 'wrap' ? `\n${r.text}` : row(r);
+    const row = x => { const y = Cl.line(x); return `- ${y.v}${y.o ? ' ' + y.o : ''}${y.end ? zh`（${Cl.END[y.end]}）` : ''}`; }; if (l) return l.map(row).join('\n'); if (r.who === 'do') return r.kind === 'ask' ? (r.list ?? []).map(q => `- ${q.q}\n  ${q.a || Cl.ASK.miss}`).join('\n') : r.kind === 'wrap' ? `\n${r.text}` : `${r.cap ? `\n${r.cap}\n` : ''}${row(r)}`;
     return r.who === 'you' ? `\n${r.at ? zh`【你 ${hm(r.at)}】` : zh`【你】`}${r.text}\n` : r.who === 'files' ? [Cl.edited(r.files).title, ...r.files.map(f => `- ${[f.name, Cl.edited(r.files).tag(f), f.plus && `+${f.plus}`, f.minus && `−${f.minus}`].filter(Boolean).join(' ')}`)].join('\n') : `\n${r.text}\n`;
   }).join('\n').trim();
 
   // ---- 看图：缩略图和放大共用。本机画的，或者本机转好了送进来的；外站的地址不去请求 ----
-  function picOf(p, w, h) {
+  function picOf(p, w, h, gone) {                                // gone：读不出来时怎么办。没说的，就把它拿掉
     if (p?.draw) { const r = (p.w ?? 16) / (p.h ?? 9), a = Math.min(w, h * r), k = Math.min(devicePixelRatio || 1, 2), c = el('canvas'); c.width = a * k; c.height = a / r * k; c.style.width = a + 'px'; p.draw(c.getContext('2d'), c.width, c.height); return c; }
-    if (p?.url && (/^(blob|data):/.test(p.url) || new URL(p.url, location.href).origin === location.origin)) { const i = el('img'); i.alt = ''; i.onerror = () => { p.url = null; const b = i.closest('button'); if (b) b.remove(); else i.replaceWith(el('span', 'nil', zh`这张图没打开`)); }; i.src = p.url; return i; } return null;      // 图后来被挪走、删掉了：不留一个破图标
+    if (p?.url && (/^(blob|data):/.test(p.url) || new URL(p.url, location.href).origin === location.origin)) { const i = el('img'); i.alt = ''; i.onerror = () => { p.url = null; const b = i.closest('button'); if (gone) gone(); else if (b) b.remove(); else i.replaceWith(el('span', 'nil', zh`这张图没打开`)); }; i.src = p.url; return i; } return null;      // 图后来被挪走、删掉了：不留一个破图标
   }
+  // ---- 视频、音频：只先读开头（多长、多大），不自己响。big：点开放大看的，开了就放。gone：放不了时怎么办；then：知道了多大，位置撑开以后；flat：名字是视频，里头只有声音 ----
+  function clipOf(f, { big, small, gone, then, flat } = {}) {
+    const m = el(f.media), fit = () => { if (big || !f.vw) return; const r = f.vw / f.vh; m.style.aspectRatio = r; m.style.width = Math.min(f.vw / 15, small ? 21.33 : 32, (small ? 16 : 24) * r).toFixed(2) + 'em'; };
+    Object.assign(m, { controls: true, preload: 'metadata', autoplay: !!big, title: f.name ?? '', disablePictureInPicture: true, disableRemotePlayback: true }); m.setAttribute('controlslist', 'nodownload'); m.setAttribute('aria-label', f.name ?? ''); fit();
+    m.onloadedmetadata = () => {
+      if (f.media === 'video' && !m.videoWidth) { f.media = 'audio'; return flat ? flat() : m.replaceWith(clipOf(f, { big, small, gone, then })); }
+      if (!m.videoWidth || (f.vw === m.videoWidth && f.vh === m.videoHeight)) return; f.vw = m.videoWidth; f.vh = m.videoHeight; fit(); then?.(); };      // 见过一次就记住多大，下回重画先把位置留好
+    m.onerror = () => { if (m.isConnected) gone?.(m); }; m.onmouseleave = m.onratechange = () => { if (document.activeElement === m) m.blur(); }; m.file_ = f; m.src = `${f.url}&v=${Date.now()}`; return m;      // 每次换个尾巴：她用同一个名字重新导出过，浏览器会拿记着的旧开头接上新内容，就放不了了
+  }
+  // 点过播放条，焦点会落进浏览器自带的那条里，它把按键全吞掉：Esc 收不了、P 遮不住、打的字也没了。所以一进去就请出来，点和拖不受影响。
+  // 只有点最右边那三个点的缓一缓：一请，刚弹出来的"播放速度"就没了。等选好了、鼠标挪开了再请（见 clipOf）
+  const isMedia = n => /^(VIDEO|AUDIO)$/.test(n?.tagName ?? ''); let ptr = null, touched = null; const letGo = () => { if (touched?.paused !== false) touched = null; }; addEventListener('pointermove', e => { ptr = e; }, true);
+  root.addEventListener('focusin', e => {
+    if (!isMedia(e.target)) return letGo(); const m = touched = e.target, b = m.getBoundingClientRect(), up = b.bottom - (ptr?.clientY ?? 0), dots = ptr && b.right - ptr.clientX < 50 && (m.tagName === 'AUDIO' || (up > 28 && up < 74)); if (!dots) m.blur();
+  });
+  // 焦点请出来了，原来归播放条的几个键这里补上：空格停和放，左右键退、进五秒。touched：刚点过、刚放起来的那一个；停着的时候你点了别处，就不归它了。正打着字的时候不算
+  addEventListener('pointerdown', e => { if (!isMedia(e.target)) letGo(); }, true);
+  const held = () => (touched?.isConnected && !touched.closest('.off') && !priv && (paper.on ? nPaper.contains(touched) : !rep.ink || !inkBox()?.value) ? touched : null);
+  function clipKey(m, e) {
+    const d = { ArrowLeft: -5, ArrowRight: 5 }[e.code]; if (!m || (!d && e.code !== 'Space')) return false; e.preventDefault();
+    if (d) m.currentTime = Math.max(0, Math.min(m.duration || 0, m.currentTime + d)); else if (!e.repeat) m.paused ? m.play().catch(() => {}) : m.pause(); return true;
+  }
+  // 全屏看的时候视频不占记录里的位置，内容短了一截，滚动会被截回去。退出来等尺寸变完，再把它挪回眼前
+  let full = null; document.addEventListener('fullscreenchange', () => {
+    const m = document.fullscreenElement, was = full; full = m && root.contains(m) ? m : null; if (!was || full) return;
+    const back = n => requestAnimationFrame(() => { if (n) return back(n - 1); let box = was.parentElement; while (box && box !== root && !(box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement; if (!box || box === root) return; const a = was.getBoundingClientRect(), b = box.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom) box.scrollTop += (a.top + a.bottom - b.top - b.bottom) / 2; }); back(3);
+  });
+  root.addEventListener('play', e => { touched = e.target; for (const m of root.querySelectorAll('video,audio')) if (m !== e.target) m.pause(); }, true);      // 同时只放一个
   // 遮挡开着：图和网页都不点开，先按 P 显示
+  // 话里插着的图：地址由实时那边给（重演、示范里没有你电脑上的文件，只写名字）。dir：那份文档在哪个文件夹，里头写的相对路径从那儿算起
+  const artOf = dir => ({ l: [], at: to => W.watch?.pic?.(to, dir) ?? null });
+  // 照原来的大小摆，最宽到一行那么宽；一个字算 15 像素，和客户端配得上。读不出来的只留说明
+  function hang(u, l, then) {
+    for (const b of u.querySelectorAll('.art')) {
+      const p = b.pic = l[+b.dataset.p], fit = () => { b.style.width = (p.w / 15).toFixed(2) + 'em'; b.style.aspectRatio = `${p.w}/${p.h}`; b.classList.add('ok'); }, lost = () => b.replaceWith(el('b', 'fl', esc(p.say))), i = picOf(p, 0, 0, lost); if (!i) { lost(); continue; }
+      if (p.w) fit(); i.onload = () => { if (p.w === i.naturalWidth && p.h === i.naturalHeight) return; p.w = i.naturalWidth; p.h = i.naturalHeight; fit(); then?.(); }; b.append(i);      // 见过一次就记住多大，下回重画先把位置留好，你看着的地方不跳
+    }
+  }
   const veiled = () => priv && (toast({ safe: true, title: zh`遮挡开着`, text: zh`按 P 显示以后再点开看` }), true);
   function zoom(p) {
     if (veiled()) return; W.overlay?.(); const n = el('div', 'zm', `<div class="cp"><span>${pv(base(p?.name ?? ''))}</span>${btn('shut', zh`收起`, 'Esc')}</div>`), shut = () => { n.remove(); W.overlay = null; if (rep.on && rep.ink) inkBox().focus({ preventScroll: true }); };
-    n.prepend(picOf(p, innerWidth * 0.84, innerHeight * 0.78) ?? el('span', 'nil', zh`这张图没打开`)); n.onclick = shut; root.append(n); W.overlay = shut; bus.emit('sound', 'choose');
+    const clip = isClip(p) && clipOf(p, { big: true, gone: m => m.replaceWith(el('span', 'nil', zh`这个放不了`)) });
+    n.prepend(clip || (picOf(p, innerWidth * 0.84, innerHeight * 0.78) ?? el('span', 'nil', zh`这张图没打开`))); n.onclick = e => { if (!/^(VIDEO|AUDIO)$/.test(e.target.tagName)) shut(); };      // 点在播放条上是拖它，点旁边才收
+    root.append(n); W.overlay = shut; bus.emit('sound', 'choose');
   }
 
   // ---- 输出内容：东西立在她台上，界面只是一张跟着走的卡，说你正看着的那一件；全用键盘就能看完。五格摆不下、或者窗口太小，才翻出右边那张清单 ----
   // 文件一直在原地，"收下"只是"看过了"
   const goods = { on: false, list: false, i: -1, files: [] }, SLOT = 5, spots = () => Math.min(goods.files.length, SLOT), crated = i => !goods.list && goods.files.length > SLOT && i >= SLOT - 1;      // crated：第五格是小纸箱，剩下的都在里头
-  const MAIN = f => (/^(script|folder)$/.test(kindOf(f)) || (W.watch && !isPic(f) && !W.watch.reads(f)) ? 'dir' : 'see'), seen1 = f => f.fresh === false, KE = () => (priv ? zh`空格` : 'E');
+  const MAIN = f => (/^(script|folder)$/.test(kindOf(f)) || (W.watch && !isPic(f) && !isClip(f) && !W.watch.reads(f)) ? 'dir' : 'see'), seen1 = f => f.fresh === false, KE = () => (priv ? zh`空格` : 'E');
   const acts3 = f => { const k = kindOf(f), m = MAIN(f); return `${m === 'see' ? btn('see', ico('eye') + zh`预览`, KE(), 'hot') : ''}${btn('dir', ico('dir') + (k === 'folder' ? zh`打开文件夹` : zh`打开所在位置`), m === 'dir' ? KE() : 'F', m === 'dir' ? 'hot' : '')}${k === 'script' ? '' : btn('path', ico('copy') + zh`复制路径`, 'X')}`; };
   const about = f => `<div class="nm"><span>${pv(f.name)}</span>${seen1(f) ? '' : `<i role="img" aria-label="${zh`还没看过`}"></i>`}<em>${esc(sizeOf(f.size))}</em></div><div class="pa">${/[\\/]/.test(f.path ?? f.url ?? '') ? pv(shortPath(f.path ?? f.url)) : zh`就在项目文件夹里`}</div>`;
   function deliver(o, opts = {}) {
@@ -623,9 +699,9 @@ export async function init() {
   }
   let opening = 0;
   function openFile(f, a, view) {
-    const k = kindOf(f), my = ++opening, from = rep.res ?? goods.res; if (a === 'see' && veiled()) return; bus.emit('sound', 'choose');
-    if (W.watch && (a !== 'see' || !isPic(f))) return W.watch[a](f, () => my === opening && !inBox() && !!from && from === (rep.res ?? goods.res));
-    if (a === 'see') { if (isPic(f)) zoom(f); else if (view && f.text) view(f); else toast({ safe: true, title: zh`真做的时候会在这里看内容`, text: zh`${KIND[k]}，只看不运行` }); }
+    const k = kindOf(f), my = ++opening, at = () => rep.res ?? goods.res ?? paper.log, from = at(); if (a === 'see' && veiled()) return; bus.emit('sound', 'choose');      // at：从哪个窗口点的。等文件读回来，那个窗口已经收了，就不翻开
+    if (W.watch && (a !== 'see' || !(isPic(f) || isClip(f)))) return W.watch[a](f, () => my === opening && !inBox() && !!from && from === at());
+    if (a === 'see') { if (isPic(f) || isClip(f)) zoom(f); else if (view && f.text) view(f); else toast({ safe: true, title: zh`真做的时候会在这里看内容`, text: zh`${KIND[k]}，只看不运行` }); }
     if (a === 'dir') toast({ safe: true, title: zh`真做的时候会打开资源管理器`, text: zh`并选中这个文件，不替你运行它` });
     if (a === 'path') toast({ safe: true, title: zh`真做的时候会复制完整路径`, text: zh`草图里的文件是演示用的` });
   }
@@ -651,7 +727,7 @@ export async function init() {
   }
   // 滚轮：看长的东西时，指针在哪儿都能滚；看输出内容时换一件，答题时上下挑
   let wheelAt = 0; addEventListener('wheel', e => {
-    if (W.overlay || menu.on || !e.deltaY) return; const long = paper.on ? nPaper.lastChild : rep.on ? repBody() : null; if (long) { let n = e.target; while (n && n !== root && !(n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY))) n = n.parentElement; if (!n || n === root) long.scrollTop += e.deltaY; return; }
+    if (W.overlay || menu.on || !e.deltaY) return; const long = paper.on ? nPaper.lastChild : rep.on ? repBody() : null; if (long) { if (rep.log && !paper.on) rep.log.mine = true; let n = e.target; while (n && n !== root && !(n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY))) n = n.parentElement; if (!n || n === root) long.scrollTop += e.deltaY; return; }
     const ask = cur?.kind === 'ask' && !cur.A.edit && !cur.A.shut && ![nOpts, nTxt, nPre].some(n => n.contains(e.target)), d = Math.sign(e.deltaY); if (!(goods.on || ask) || nGoods.contains(e.target) || Math.abs(e.deltaY) < 4 || performance.now() - wheelAt < 90) return;
     wheelAt = performance.now(); goods.on ? choose(goods.i + d) : stepOpt(d);
   }, { passive: true });
@@ -718,10 +794,11 @@ export async function init() {
   }
   // 左下角那句话，顺便记着看到底了没有
   function repEnd() {
-    const u = repBody(), more = u.scrollHeight - u.clientHeight - u.scrollTop > 12 * unit, n = nRep.querySelector('.nt'), way = (i, t) => `<span class="next">${ico(i)}</span>${t}`; if (!more) rep.end = true; if (!n) return;
+    const u = repBody(), more = u.scrollHeight - u.clientHeight - u.scrollTop > 12 * unit, n = nRep.querySelector('.nt'), way = (i, t) => `<span class="next">${ico(i)}</span>${t}`; if (!more && !u.querySelector('.art:not(.ok)')) rep.end = true; if (!n) return;
     const h = (W.tape && !rep.ink ? zh`看完会自己往下放，按空格能停住` : W.watch?.deaf && more ? '' : rep.note) || (rep.ink ? (rep.busy ? (size === 's' ? zh`她手上的活不会停` : zh`她手上的活不会停，这一步做完就会看到`) : size === 'l' ? zh`Enter 说出去，Shift+Enter 换行` : '') : more ? way('next', zh`往下滚，还有`) : u.scrollTop > 40 * unit ? way('up', zh`往上滚，看过程`) : ''); if (n.src_ !== h) { n.src_ = h; n.innerHTML = h; }
   }
   function shutRep(v = {}) { if (!rep.on) return; const ta = inkBox(), draft = (ta ? ta.value : rep.text).trim(); ta?.blur(); if (nRep.querySelector('aside')?.offsetWidth) v = { files: rep.files, ...v }; rep.on = rep.ink = false; rep.log = null; show(nRep, false); root.classList.remove('peek'); modes(); const res = rep.res; rep.res = null; res?.({ end: rep.end, draft, ...v }); }
+  nRep.addEventListener('pointerdown', () => { if (rep.log) rep.log.mine = true; }, true);
   nRep.onclick = e => {
     const b = e.target.closest('[data-a]'), a = b?.dataset.a, at = e.target.closest('[data-f]'); if (paper.on && !at) return shutPaper(); if (!a || logClick(rep.log, b, e)) return;      // 上面盖着一张纸：点到纸外面就先收纸。旁边另一份文件的按钮照样点得到
     if (a === 'shut') shutRep(); else if (a === 'reply') ink(); else if (a === 'fill') ink(rep.two[+b.dataset.i]); else if (a === 'leave') leaveTalk(); else if (a === 'tell') sendTalk(); else if (at) openFile(rep.files[+at.dataset.f], a, rep.o.onPreview);
@@ -733,7 +810,7 @@ export async function init() {
     const same = toasts.find(t => t.title === o.title && (!o.mine || t.text === o.text)), say1 = o.safe ? esc : pv, say2 = o.safe === true ? esc : pv;   // 外面传来的字可能带文件名，遮挡时一起遮；safe 是界面自己的话，safe: 'title' 是只有标题算
     if (same) drop(same, true); if (o.tip && busy()) return; if (o.over) { const x = toasts.find(t => t.title === o.over); if (x) drop(x, true); }      // over：这条一出，前面那句就过时了
     const n = el('button', `toa pl ${lv}`, `<i class="bg"></i>${chip(lv)}<span class="tx"><b>${say1(o.title)}</b>${o.text ? `<small>${say2(o.text)}</small>` : ''}</span>${o.button ? `<span class="kbd">${esc(o.button)}</span>` : o.key ? `<span class="kbd">${esc(o.key)}</span>` : ''}`); n.type = 'button';
-    const keep = o.keep || lv === 'fail', t = { n, title: o.title, text: o.text, tip: o.tip, at: W.t, see: o.see ?? 0, end: keep ? Infinity : W.t + (o.sec ?? 4.5), mine: o.mine, fail: lv === 'fail' && !o.keep }; n.onclick = () => { (o.act ?? o.onClick)?.(); drop(t); };
+    const keep = o.keep || lv === 'fail', t = { n, title: o.title, text: o.text, tip: o.tip, at: W.t, see: o.see ?? 0, end: keep ? Infinity : W.t + (o.sec ?? 4.5), mine: o.mine, fail: lv === 'fail' && !o.keep }; n.onclick = () => { if ((o.act ?? o.onClick)?.() !== false) drop(t); };      // act 回 false：没办成，先留着
     toasts.push(t); nTos.append(n); while (toasts.length > 3) { const x = toasts.slice(0, -1).find(t => !t.mine); if (!x) break; drop(x, true); } if (cur) cover();      // mine：里头是你自己写的字。后来的不顶掉它，换会话也不清
   }
   function drop(t, now) { const i = toasts.indexOf(t); if (i < 0) return; toasts.splice(i, 1); if (now || W.reduce) t.n.remove(); else { t.n.classList.add('gone'); tween(0.22, () => {}).then(() => t.n.remove()); } }
@@ -753,10 +830,10 @@ export async function init() {
 
   // ---- 总览：按住 Tab，点一下 Tab 就钉住 ----
   const ov = { on: false, pin: false, at: 0, open: new Map() }, LATELY = 20;       // open：后台任务里哪几条你点开了、收起了；LATELY：已完成的只列最近这么多条，更早的去客户端看
-  function overview(o) { if (o) { const { ctx, tidyAt, title, meter: m, todos, ...rest } = o; Object.assign(D, rest); if (todos) { const was = JSON.stringify(D.todos); D.todos = todos; if (paper.todo && was !== JSON.stringify(todos)) todos.length ? drawTodo() : shutPaper(); } if (m) meter(m); if (ctx !== undefined || title || tidyAt !== undefined) session({ ...(ctx !== undefined && { ctx }), ...(title && { title }), ...(tidyAt !== undefined && { tidyAt }) }); } redraw(); }
+  function overview(o) { if (o) { const { ctx, tidyAt, title, meter: m, todos, ...rest } = o, was = JSON.stringify([D.todos, D.prior]); Object.assign(D, rest); if (todos) { D.todos = todos; if (paper.todo && was !== JSON.stringify([todos, D.prior])) { if (!todos.length) paper.l = paper.l.map(t => (atIt(t) ? { ...t, status: 'held' } : t)); drawTodo(); } } if (m) meter(m); if (ctx !== undefined || title || tidyAt !== undefined) session({ ...(ctx !== undefined && { ctx }), ...(title && { title }), ...(tidyAt !== undefined && { tidyAt }) }); } redraw(); }
   function setOver(on, pin = false) { const anew = on && !ov.on; ov.on = on; ov.pin = pin; if (on && pin) W.mods.player?.halt?.(); if (on && devOpen) dev({ open: false }); if (anew) ov.past = false; if (on) { ov.at = W.ut; drawOver(); } show(nOv, on); if (anew) nOv.querySelector('.tks')?.scrollTo(0, 0); nOv.style.pointerEvents = pin ? 'auto' : ''; root.classList.toggle('over', on); }
   const redraw = () => { if (ov.on) drawOver(); };
-  const todo8 = (a, n) => { const i = a.findIndex(t => stateOf(t.status) === 'busy'), j = i >= 0 ? i : a.findIndex(t => stateOf(t.status) !== 'done'), k = clamp((j < 0 ? a.length : j) - 2, 0, Math.max(0, a.length - n)); return a.slice(k, k + n); };      // 列不下时围着正在做的那条列
+  const todo8 = (a, n) => { const i = a.findIndex(atIt), j = i >= 0 ? i : a.findIndex(t => stateOf(t.status) !== 'done'), k = clamp((j < 0 ? a.length : j) - 2, 0, Math.max(0, a.length - n)); return a.slice(k, k + n); };      // 列不下时围着正在做的那条列
   // 中间一列：后台任务，照客户端那一栏来，分"运行中"和"已完成"两组，刚结束的在最上面。一条一张小卡：后台命令点开是输出，小助手点开是任务和结果，工作流按步骤分组，见下面的 flow
   // 右边：做完的只写用时，没做成的写"失败"，停掉的写"已停止"。抓不到内容的就没有箭头，点不开。客户端那个停止按钮这里不放：这边只看，不替你动那边
   // 客户端的后台任务、输出内容是从它自己的内存里现算的，那份单子小模组拿不到：平时对得上，保证不了百分百。示范没有客户端可比，不写
@@ -806,7 +883,7 @@ export async function init() {
     const show1 = ov.open.get('#ses') ? D.sessions : fewer(D.sessions, nSes1, x => x.here || x.state === 'wait');
     const kidOf = x => !!x?.parent && show1.some(p => p.id === x.parent), ses = (x, k) => { const i = D.sessions.indexOf(x), kid = kidOf(x), tip = [x.here && zh`当前`].filter(Boolean).join(' · '); return `<button type="button" class="rw ${x.here ? 'now' : ''} ${kid ? (kidOf(show1[k + 1]) ? 'kid mid' : 'kid') : ''} ${x.off ? 'asleep' : ''} ${wide || size === 's' || ov.open.get('#ses') ? '' : 'one'}" data-ses="${esc(x.id)}"${x.here ? ' aria-current="true"' : ''}>${chip(x.state)}<span class="w">${pv(x.title)}${tip ? `<small>${tip}</small>` : ''}</span><span class="r">${x.say ?? SES[stateOf(x.state)]}</span><span class="kbd${x.here || x.off || i > 8 ? ' no' : ''}">${i + 1}</span></button>`; };
     const left = sec(zh.of('标题')`会话`, D.sessions.length > 1 ? `<small>${zh`点一行就过去`}</small>` : '', (l => l.map(ses).join('') + (D.sessions.length > nSes1 ? `<button type="button" class="rw all" data-fold="#ses" aria-expanded="${l.length > nSes1}"><span class="w">${l.length > nSes1 ? zh.of('单子')`收起` : zh`看全部 ${D.sessions.length} 个`}</span></button>` : ''))(show1), zh`只有这一个会话`)
-      + sec(zh`待办`, D.todos.length ? `${nd}<small> / ${D.todos.length}</small>` : '', todo8(D.todos, nTodo).map(t => { const k = stateOf(t.status); return row(k, t.text, '', '', k === 'busy' ? 'now' : k === 'done' ? 'past' : ''); }).join('') + (D.todos.length > nTodo ? `<button type="button" class="rw all" data-todo="1"><span class="w">${zh`看全部 ${D.todos.length} 条`}</span><span class="kbd">T</span></button>` : ''), zh`没有待办`);
+      + sec(zh`待办`, D.todos.length ? `${D.prior ? `<small>${zh`你插话之前定的`}</small> ` : ''}${nd}<small> / ${D.todos.length}</small>` : '', todo8(D.todos, nTodo).map(t => { const k = stateOf(t.status); return row(k, t.text, '', '', atIt(t) ? 'now' : k === 'done' ? 'past' : ''); }).join('') + (D.todos.length > nTodo ? `<button type="button" class="rw all" data-todo="1"><span class="w">${zh`看全部 ${D.todos.length} 条`}</span><span class="kbd">T</span></button>` : ''), zh`没有待办`);
     const has = s.ctx != null, okM = f?.left != null && m.state !== 'unknown';
     const right = sec(zh`上下文`, `<small>${zh`只算这个会话`}</small>`, `<div class="big">${pile(s.ctx, s.tidyAt || null)}<span class="n">${has ? `<small>${zh`约`}</small>${pct(s.ctx)}<small>%</small>` : '—'}</span><p>${has ? (s.tidyAt > 0 ? zh`到约 ${pct(s.tidyAt)}% 自动压缩<br>就是那道刻痕` : s.tidyAt === false ? zh`自动压缩关着` : zh`已经用掉<br>这么多`) : zh`还没读到<br>等她回一次话就有`}</p></div>${D.parts.length && has ? `<div class="pts">${D.parts.slice(0, 4).map(p => `<div><span>${esc(p.label)}</span><i style="width:${clamp(p.pct / Math.max(...D.parts.map(x => x.pct)) * 100, 2, 100)}%"></i><span>${Math.round(p.pct)}%</span></div>`).join('')}</div>` : ''}`)
       + sec(zh`体力`, `<small>${zh`整个账号共用`}</small>`, okM ? `<div class="en"><b>${zh`5 小时`}</b><span class="bar"><i style="width:${clamp(f.left, 0, 100)}%"></i></span><p>${zh`剩 ${`<b>${Math.round(f.left)}%</b>`}，${esc(f.reset ?? '?')} 恢复`}${f.note ? zh`（${esc(f.note)}）` : ''}</p>${w?.left != null ? `<b>${zh`每周`}</b><span class="bar t"><i style="width:${clamp(w.left, 0, 100)}%"></i></span><p>${zh`剩 ${`<b>${Math.round(w.left)}%</b>`}，${esc(w.reset ?? '?')} 恢复`}</p>` : ''}</div>` : '', zh`还没读到，等她回一次话就有`)
@@ -845,7 +922,7 @@ export async function init() {
     fill(nPk, `<i class="bg"></i><header>${chip(c.state === 'run' ? 'busy' : c.state)}<b>${pv(c.name)}</b>${a ? `<span>${esc(ago(a))}</span>` : ''}</header>${line(zh`任务`, c.what)}${line(OVER[c.state] ? zh`结果` : zh.of('在做')`当前`, OVER[c.state] ?? (c.text || DOING[c.tool] || zh`准备中`))}`);
   }
   function banner(t, more) { show(nBan, !!t); nBan.innerHTML = t ? `${ico('bang')}<span>${esc(t)}</span>${more ? `<span class="kbd">${esc(more[0])}</span><span>${esc(more[1])}</span>` : ''}` : ''; root.style.setProperty('--top', t ? 'calc(50*var(--u))' : '0px'); if (cur) seat(); }
-  function privacy(v) { if (priv === !!v) return; priv = !!v; root.classList.toggle('priv', priv); root.classList.remove('peek'); if (D.ses.title) session(); if (waiting) wait(waiting); if (popped) pop(popped); if (cur) foot(); if (rep.on) repFoot(); if (goods.on) goods.list ? row1(goods.i) : drawCard(); redraw(); }
+  function privacy(v) { if (priv === !!v) return; priv = !!v; if (priv) quiet(root); root.classList.toggle('priv', priv); root.classList.remove('peek'); if (D.ses.title) session(); if (waiting) wait(waiting); if (popped) pop(popped); if (cur) foot(); if (rep.on) repFoot(); if (goods.on) goods.list ? row1(goods.i) : drawCard(); redraw(); }
   bus.on('privacy', privacy);
 
   // ---- 菜单：按 Esc 打开，再按一下接着走。"外观"里换布景；"设置"是画质、时段这些；"接上客户端"只有开着实时的时候有，写什么由 live.js 定 ----
@@ -900,7 +977,7 @@ export async function init() {
 
   // ---- 键盘 ----
   const OK = new Set(['Enter', 'NumpadEnter', 'Space', 'KeyE']), MOVE = /^(Arrow|Key[WASD]$|Shift)/;
-  const roll = (u, c) => { const d = /^(ArrowDown|KeyS|PageDown)$/.test(c) ? 1 : /^(ArrowUp|KeyW|PageUp)$/.test(c) ? -1 : 0; if (d) u.scrollBy(0, d * (c.startsWith('Page') ? u.clientHeight * 0.85 : 90)); else if (c === 'Home' || c === 'End') u.scrollTop = c === 'Home' ? 0 : u.scrollHeight; else return false; return true; };      // 长的东西上下滚
+  const roll = (u, c) => { const d = /^(ArrowDown|KeyS|PageDown)$/.test(c) ? 1 : /^(ArrowUp|KeyW|PageUp)$/.test(c) ? -1 : 0; if (d) u.scrollBy(0, d * (c.startsWith('Page') ? u.clientHeight * 0.85 : 90)); else if (c === 'Home' || c === 'End') u.scrollTop = c === 'Home' ? 0 : u.scrollHeight; else return false; if (rep.log && nRep.contains(u)) rep.log.mine = true; return true; };      // 长的东西上下滚。mine：你自己翻过了，图再读出来也不把你拽回开头
   // 返回 true = 这个键界面用掉了
   function onKey(e) {
     const c = e.code, digit = /^(?:Digit|Numpad)([1-9])$/.exec(c)?.[1], native = document.activeElement?.closest?.('#ui button') && (c === 'Enter' || c === 'Space');   // 焦点在按钮上时交给浏览器去点
@@ -951,7 +1028,7 @@ export async function init() {
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (warming) { if (!/^F\d/.test(e.key)) e.preventDefault(); e.stopImmediatePropagation(); return; }
-    if (W.overlay) { e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); W.overlay(); } else if (e.code === 'KeyP' && !e.repeat) { W.overlay(); bus.emit('privacy', true); } return; }   // 预览开着：Esc 只收预览，P 是收起再遮上，别的键谁都收不到
+    if (W.overlay) { e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); W.overlay(); } else if (e.code === 'KeyP' && !e.repeat) { W.overlay(); bus.emit('privacy', true); } else clipKey(root.querySelector('.zm video,.zm audio'), e); return; }   // 预览开着：Esc 只收预览，P 是收起再遮上，别的键谁都收不到
     if (W.tape && !inBox() && !menu.on && W.tape.key(e)) { e.preventDefault(); e.stopImmediatePropagation(); return; }      // 看重演：空格和左右键归播放条
     const box = inBox(); if (!box && W.ut < mute && e.key !== 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (box) {                                                 // 打字时别的模块一个键都收不到；中文选字时的回车不算交出去
@@ -964,6 +1041,7 @@ export async function init() {
       return;
     }
     if (!e.repeat) for (const t of [...toasts]) if (t.fail && W.t - t.at > 3) drop(t);
+    if (clipKey(held(), e)) { e.stopImmediatePropagation(); return; }
     if (onKey(e)) e.stopImmediatePropagation(); else if (!e.repeat) { bus.emit('key', e.code); if (inBox()) e.preventDefault(); }      // 这一下打开了打字的框：它是快捷键，不算你打的字
   }, true);
   addEventListener('keyup', e => {
@@ -977,7 +1055,7 @@ export async function init() {
 
   bus.on('use', id => { if (id === 'board') openTodo(); });
   // 换会话（swap）或换一段演示（quiet）：开着的都收起来，不弹"收回了"。菜单不是哪个会话的，留着
-  function clear(by = 'quiet') { const again = by === 'again', tape = by === 'tape' || again, keep = by === 'swap' || again; if (!tape) W.overlay?.(); if (!again || cur?.kind !== 'ask' || cur.A.shut) closeAsk({ by: keep ? 'swap' : by }); if (rep.on && !again) { if (rep.ink) mute = W.ut + 1.5; shutRep(keep ? {} : { gone: true }); } if (goods.on) shutGoods({ closed: true }); shutBack(false); if (tape) return; if (paper.on) shutPaper(); if (ov.on) setOver(false); if (by !== 'swap') ov.open.clear(); }      // tape：重演里往前往后跳，你自己开着的回看、总览都留着。again：接着真客户端，同一个会话重摆一次（断线重连、窗口被挡过），你开着的都留着，说话的窗口、答着的题也不收，还在不在由 director.js 的 stay 去对
+  function clear(by = 'quiet') { const again = by === 'again', tape = by === 'tape' || again, keep = by === 'swap' || again; if (!tape) W.overlay?.(); if (!again || cur?.kind !== 'ask' || cur.A.shut) closeAsk({ by: keep ? 'swap' : by }); if (rep.on && !again) { if (rep.ink) mute = W.ut + 1.5; shutRep(keep ? {} : { gone: true }); } if (goods.on) shutGoods({ closed: true }); shutBack(false); if (tape) return; if (paper.on) shutPaper(true); if (ov.on) setOver(false); if (by !== 'swap') ov.open.clear(); }      // tape：重演里往前往后跳，你自己开着的回看、总览都留着。again：接着真客户端，同一个会话重摆一次（断线重连、窗口被挡过），你开着的都留着，说话的窗口、答着的题也不收，还在不在由 director.js 的 stay 去对
 
   // ---- 开门前的彩排：每样界面在开门画面底下先露一次脸 ----
   // 浏览器头一回画一种样子（斜牌子、模糊的影子、斜纹、渐变），要现编一套画法，编的时候整个窗口都得等它：她头一次问你，画面会接连顿住好几下。所以先拿几句假话画一遍，编好了再开门。
@@ -1003,7 +1081,7 @@ export async function init() {
   fit(); drawDev(); meter({ state: 'unknown' }); show(nMt, false);               // 数据来之前两块牌子都先不出现
   return {
     session, todo, meter: o => { meter(o); show(nMt, !!o); }, sub, ask, talk, closeAsk, half, regain, undone, tidy, hold: () => { if (cur?.kind !== 'ask' || cur.A.shut || cur.A.edit) return false; putOff(); return true; }, makeWay, clear, wait, pop, deliver, toast, tip: (id, t) => { if (TIP[id] !== t) { TIP[id] = t; shown = null; } }, clearToasts: title => { for (const t of [...toasts]) if (title ? t.title === title : !t.mine) drop(t, true); }, back, privacy, hint, banner, dev, demoNote,
-    overview, state: overview, menu: (on = true, page) => setMenu(!!on, page), linked: done => { if (menu.on && menu.page === 'link') done ? setMenu(false) : drawMenu(); }, map: (on = true) => setMap(!!on), showOverview: (on = true) => setOver(!!on, !!on), paper: (text, title, copy, cut) => openPaper({ text, title, copy, cut }), log: openLog, logged: rows => { for (const v of [paper.log, rep.log]) if (v) { if (rows) v.rows = rows; v.stale = true; } }, auto, zoom, markdown,
+    overview, state: overview, menu: (on = true, page) => { setMenu(!!on, page); return menu.on === !!on; }, linked: done => { if (!menu.on || menu.page !== 'link') return false; done ? setMenu(false) : drawMenu(); return true; }, map: (on = true) => setMap(!!on), showOverview: (on = true) => setOver(!!on, !!on), paper: (text, title, copy, cut, dir) => openPaper({ text, title, copy, cut, dir }), log: openLog, logged: rows => { if (rows && paper.was) paper.was.rows = rows; for (const v of [paper.log, rep.log]) if (v) { if (rows) v.rows = rows; v.stale = true; } }, auto, zoom, markdown,
     warm, room: () => (rep.on && size !== 's' ? nRep.offsetLeft / innerWidth / 2 : null),      // 说话的窗口占着右边：她的脸该落在画面多靠左的地方
     get busy() { return busy(); }, get talking() { return rep.on; }, get writing() { return rep.on ? inkBox()?.value ?? rep.text : ''; }, get away() { return paper.on || ov.on || menu.on || goods.on || !!W.overlay; }, get asking() { return cur?.kind === 'ask'; }, get pending() { return !!later; },
     update(dt = 0) {

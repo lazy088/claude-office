@@ -98,8 +98,8 @@ export async function init() {
   const roll = () => [...S.agents.values()].map(a => a.id + a.state).join(), roster = () => { rolled = roll(); big('agents', { list: [...S.agents.values()] }); };
   const called = () => { settle(); if (!cur && !come.length && !held() && call('screens', 'kind') !== 'agents') roster(); const n = ges?.name === 'call' ? ges.n + 1 : 1; gesture('call', { count: n }, 2, zh`分派任务中`); if (ges) ges.n = n; };
   const reported = () => { if (come.length || (cur && !(cur.tool && over(cur) && (cur.kind !== 'code' || cur.shown)))) return; gesture('receive', { ok: ![...S.agents.values()].some(a => a.state === 'fail' && W.t - a.over < 1) }, 2.1, zh`接收结果中`); };      // 代码还在往外写，也算忙着
-  // 她停下或歇着的时候，"正在做"的那条画成空心圈：没人在做了
-  const todosNow = () => (S.stop || (S.model === 'idle' && !S.ask && !S.permit && !S.plan && ![...S.agents.values()].some(a => a.state === 'run')) ? S.todos.map(t => (t.status === 'doing' ? { ...t, status: 'todo' } : t)) : S.todos);
+  // 正做着的那条，没人在动的时候写成 held：还是那条，只是停着。她停下了、在等你、在压缩，都算。实时的，停没停由 translate 照客户端的规矩说；示范里看她忙不忙
+  const parked = () => S.ask || S.permit || S.plan || S.compact || (S.todoStill ?? (S.stop || (S.model === 'idle' && ![...S.agents.values()].some(a => a.state === 'run')))), todosNow = () => (parked() ? S.todos.map(t => (t.status === 'doing' ? { ...t, status: 'held' } : t)) : S.todos);
   // 正在看的这个会话是什么状态，以这边知道的为准，不用名单里传来的
   const mine = () => {
     if (S.ask || S.permit || S.plan) return 'wait'; if (S.stop) return { interrupt: 'stop', limit: 'out' }[S.stop.why] ?? 'fail';
@@ -121,7 +121,7 @@ export async function init() {
   const ON = {
     link(e) { S.link = e.on; S.cut = e.word ?? zh`连接断开`; W.power = !e.on ? 0.35 : S.stop?.why === 'limit' ? 0.3 : 1; call('room', 'link', e.on); call('ui', 'banner', e.on ? null : e.say ?? zh`连接断开，这边会一直试着重连；Claude 还在不在运行，去客户端看`); if (!e.on) { cutAll(); big('off'); shout({ text: S.cut, stripe: 'stop', hold: 3.5 }); if (S.ask?.open && call('ui', 'hold')) sayUI(zh`选好的替你留着`, zh`连接断开，连上再答`); call('ui', 'wait', null); } else { const t = live().pop(); if (!t) big('idle', idleData()); else if (held()) { come = [t]; freeze(); } } },      // 连上了还在等你：大屏回到等着的那一件
     session(e) { S.session = { ...S.session, ...e }; if (call('screens', 'kind') === 'idle') big('idle', idleData()); },
-    hello() { hero('greet'); }, history(e) { S.early = !!e.early; recall(e.rows ?? []); if (!tasks().length) for (const t of e.tasks ?? []) post(t.id, { ...t, at: W.t - t.sec, over: W.t }); },
+    hello() { hero('greet'); }, history(e) { S.early = !!e.early; S.half = !!e.half; recall(e.rows ?? []); if (!tasks().length) for (const t of e.tasks ?? []) post(t.id, { ...t, at: W.t - t.sec, over: W.t }); },
     meter(e) {
       if ('ctx' in e) { S.ctx = e.ctx; call('room', 'stack', e.ctx?.pct ?? null, {}); } if ('tidyAt' in e) S.tidyAt = e.tidyAt; if ('five' in e) S.meter = { five: e.five, week: e.week, state: e.state ?? 'ok' };
       if (S.stop?.why === 'limit' && S.meter?.state === 'ok' && (S.meter.five?.left ?? 1) > 0) {                  // 额度回来了：灯亮起来，她醒过来等你开口，不替你接着干
@@ -131,7 +131,7 @@ export async function init() {
     // 她最后问你的那句和按钮，照客户端：你开了口才收，插话也算；别的会话来信、后台报信叫醒她，她停在半路，都还留着。她又收了一回尾，换成新的；同一轮里的前一句就没了，前一轮的见上面的 lay
     next(e) { const w = S.wraps[S.wraps.length - 1], x = { ask: e.ask, actions: e.actions, recap: e.recap, at: e.at, said: e.said }; if (w && !w.gap && w.at == null) S.wraps.pop(); S.wraps.push(x); S.next = e.ask ? x : null; lay(); },
     task(e) {
-      cutAll(); if (!serving && shown !== S.files) setOut();      // 上一轮没演完的不演了，输出内容先摆好
+      cutAll(); if (!serving && shown !== S.files) setOut(); if (S.todoStill === undefined && !e.same) S.todos = [];      // 上一轮没演完的不演了，输出内容先摆好
       hush(); W.power = S.link ? 1 : 0.35; if (e.same) { const l = log(), i = l.findLastIndex(r => /^(files|you)$/.test(r.who) || /^(mail|tick)$/.test(r.kind)); if (l[i]?.who === 'files') l.splice(i, 1); }      // 还是上一轮：改过的单子等她这回说完，一起再列。隔着来信的是更早一轮的，不动
       Object.assign(S, { model: 'request', since: W.t, turnAt: W.t, stop: null, half: false, done: null, ask: null, permit: null, plan: null }); S.tools.clear();
       for (const [id, a] of S.agents) if (a.state !== 'run') { call('clawd', 'dismiss', id); S.agents.delete(id); }     // 上一轮做完的，等玩家再开口才走
@@ -157,7 +157,7 @@ export async function init() {
       }
       // live：她还在写，一段段到（grow）；写完了（input）才开始算运行了多久
       const t = S.tools.get(e.id); if (!t) return; if (e.at === 'input' && t.live) t.begun = W.t; Object.assign(t, e, { kind: t.kind, name: e.name ?? t.name }); if (e.at === 'grow') { t.grown = (t.grown ?? 0) + 1; return; }
-      if (e.at === 'end') { if (e.void) { come = come.filter(x => x !== t); if (cur?.it === t) drop(); } else if (t.kind !== 'agent') did(t); if (t.bg) lastBg = t.cmd; t.over = W.t; S.tools.delete(e.id); if (!S.tools.size) { S.model = 'request'; S.since = W.t; } }
+      if (e.at === 'end') { if (e.void) { come = come.filter(x => x !== t); if (cur?.it === t) drop(); } else if (t.kind !== 'agent') { if (e.ok) t.off = undefined; did(t); } if (t.bg) lastBg = t.cmd; t.over = W.t; S.tools.delete(e.id); if (!S.tools.size) { S.model = 'request'; S.since = W.t; } }
     },
     bg(e) { if (e.state === 'start') { S.jobs.set(e.id, post(e.id, { kind: 'cmd', name: e.name, cmd: e.cmd ?? lastBg, state: 'run', over: undefined, ...(e.ago && { at: W.t - e.ago }) })); lastBg = null; } else if (e.state === 'out') { const j = S.jobs.get(e.id); if (j) j.tail = e.tail; } else { const j = S.jobs.get(e.id) ?? taskOf(e.id), first = j?.state === 'run'; if (j && j.state !== e.state) { j.state = e.state; j.tail = e.tail ?? j.tail; if (first) { j.over = W.t; const row = log().findLast(r => r.kind === 'run' && r.id === e.id); if (row) { row.state = ''; relog(); } } landed(j); if (first) { after(6, () => { S.jobs.delete(e.id); vend(); }); sfx('drop', { pos: spot('vend', 0.5), delay: 0.45 }); } } if (e.told !== false) noted(e.id, j?.name ?? j?.cmd ?? e.name ?? '', e.state, e.of); } vend(); },
     agent(e) {
@@ -166,7 +166,7 @@ export async function init() {
       const team = { kind: 'agent', name: e.name, what: e.what, flow: e.flow, step: e.step }; if (e.was) { const at = W.t - e.sec, a = post(e.id, { ...team, state: e.was, at, over: at + e.took, text: e.text, tok: e.tok }), o = mark(a); S.agents.set(e.id, a); if (!rec && !e.flow) note('do', e.name, { kind: 'agent', id: e.id, ...o }); return crewBoard(); }      // 你在别的会话那会儿做完的：人已经走了，牌子、名单、回看里照样算数
       if (e.state === 'spawn' && !e.seated && ![...S.agents.values()].some(a => a.state === 'run' || W.t - a.over < 20)) for (const id of S.agents.keys()) { call('clawd', 'dismiss', id); S.agents.delete(id); }      // 上一批早就做完了，又派新的：上一批让座，牌子和名单只数这一批
       if (e.again) { const a = taskOf(e.id); if (!a) return; Object.assign(a, { state: 'run', at: W.t, over: undefined, text: '' }); S.agents.set(e.id, a); mark(a); call('clawd', 'spawn', a); return crewBoard(); }
-      if (e.state === 'spawn') { if (!e.flow) note('do', e.name, { kind: 'agent', id: e.id, state: 'run' });      // 工作流里的小助手，客户端的聊天记录里不一个个写，只写启动了工作流
+      if (e.state === 'spawn') { if (!e.flow) note('do', e.name, { kind: 'agent', id: e.id, lot: e.lot, ord: e.ord, state: 'run' });      // 工作流里的小助手，客户端的聊天记录里不一个个写，只写启动了工作流
         S.agents.set(e.id, post(e.id, { ...team, state: 'run', at: W.t - (e.sec ?? 0), over: undefined })); call('clawd', 'spawn', e); crewBoard(); if (!e.seated) called(); return; }
       const a = S.agents.get(e.id); if (!a) return; if (e.tok) a.tok = e.tok;
       if (e.state === 'step') { a.tool = e.tool; a.text = e.text; call('clawd', 'step', e.id, e); return; }
@@ -176,22 +176,22 @@ export async function init() {
     flow(e) { S.flow = e.name ? e : null; const seats = W.layout.desks.length; call('room', 'flow', S.flow?.run > seats ? { ...S.flow, head: '工作流', plan: [zh`工位已满，另有 ${S.flow.run - seats} 个`] } : S.flow); call('clawd', 'crowd', S.flow); if (!S.flow) { if (flowOn && call('screens', 'kind') === 'note') big('idle', idleData()); flowOn = null; crewBoard(); } },      // 工作流收了，大屏上那几步也撤下，不留一句过时的话
     // 工作流在"后台任务"里那一张卡：开工、阶段有变、结束。里面的小助手照样一个个走 agent
     work(e) {
-      if (e.state === 'start' && !log().some(r => r.kind === 'flow' && r.id === e.id)) note('do', e.name, { kind: 'flow', id: e.id, state: 'run' });
+      if (e.state === 'start' && !log().some(r => r.kind === 'flow' && r.id === e.id)) note('do', e.name, { kind: 'flow', id: e.id, lot: e.lot, ord: e.ord, state: 'run' });
       if (e.state === 'start') return void post(e.id, { kind: 'flow', name: e.name, what: e.what, steps: e.steps ?? [], state: 'run', over: undefined, at: W.t - (e.sec ?? 0) });
       const row = e.state && log().findLast(r => r.kind === 'flow' && r.id === e.id); if (row) { row.state = e.state; relog(); } const w = taskOf(e.id); if (!w) return; if (e.steps) w.steps = e.steps; if (e.state) Object.assign(w, { state: e.state, over: e.took ? w.at + e.took : W.t });
     },
-    todo(e) { S.todos = Array.isArray(e.items) ? e.items : []; },
+    todo(e) { S.todos = Array.isArray(e.items) ? e.items : []; S.todoStill = e.still; S.todoOld = !!e.old; },
     mail(e) { note('do', e.text, { kind: e.kind ?? 'mail' }); },                   // 不是你说的话（小助手的报告、别的会话、定时任务）：并进聊天记录那行灰字，不单独演
     compact(e) { S.compact = e.on; if (e.on) { drop(); ges = null; start('compact', [e]); } else { if (e.ok || e.to != null) note('do', '', { kind: 'compact' }); S.since = W.t; S.ctx = e.to == null ? null : { ...S.ctx, pct: e.to }; call('room', 'stack', S.ctx?.pct ?? null, { tidy: true });      // 没说压到多少，就先空着，等下一次量到
       } },
     ask(e) { S.ask = { ...e, at: W.t }; freeze(); }, askBack(e) { const a = S.ask; if (a?.id === e.id && a.sent) { a.sent = false; still = ''; } },      // askBack：你交的答案没送到，这道题还得再答
     askEnd(e) {
-      if (mute && quiz && e.id === quiz.a.id) quiz.end = e; const a = S.ask; if (!a || (e.id && a.id && e.id !== a.id)) return; const any = Object.keys(e.answers ?? {}).length > 0; if (any && !a.open && e.by === 'client' && !m.ui?.pending) sayUI(zh`你在客户端答了`, Object.values(e.answers ?? {}).map(x => String(x).replace(/[。；;，,\s]+$/, '')).join(zh`；`).replace(/,\s*/g, zh`、`), { safe: false, level: 'done' }); const got = e.answers ?? {}, known = a.questions.some(x => x.question in got); S.ask = null; note('do', a.questions[0]?.question, { kind: 'ask', list: a.questions.map((x, i) => ({ h: x.header, q: x.question, a: String(got[x.question] ?? (known ? '' : Object.values(got)[i]) ?? '') })) });      // 客户端里提问是她那边的一张卡，题和你的答案都在上面，不是一个气泡
+      if (mute && quiz && e.id === quiz.a.id) quiz.end = e; const a = S.ask; if (!a || (e.id && a.id && e.id !== a.id)) return; const any = Object.keys(e.answers ?? {}).length > 0; if (any && !a.open && e.by === 'client' && !m.ui?.pending) sayUI(zh`你在客户端答了`, Object.values(e.answers ?? {}).map(x => String(x).replace(/[。；;，,\s]+$/, '')).join(zh`；`).replace(/,\s*/g, zh`、`), { safe: false, level: 'done' }); const got = e.answers ?? {}, known = a.questions.some(x => x.question in got); S.ask = null; note('do', a.questions[0]?.question, { kind: 'ask', lot: a.lot, ord: a.ord, list: a.questions.map((x, i) => ({ h: x.header, q: x.question, a: String(got[x.question] ?? (known ? '' : Object.values(got)[i]) ?? '') })) });      // 客户端里提问是她那边的一张卡，题和你的答案都在上面，不是一个气泡
       call('label', 'clearBig'); call('ui', 'wait', null); noAsk({ by: e.by, answers: e.answers });
       S.model = 'request'; S.since = W.t; still = ''; if (any) gesture('accept', { small: true }, 0.7);
     },
     permit(e) { S.permit = { ...e, at: W.t }; freeze(); }, permitEnd(e) { S.permit = null; call('label', 'clearBig'); call('ui', 'wait', null); if (e.ok === false) for (const t of S.tools.values()) t.off = true; S.model = S.tools.size ? 'tool' : 'request'; S.since = W.t; still = ''; if (e.ok != null) gesture(e.ok ? 'allow' : 'deny', {}, 1.1); },      // 批了：大屏当场从停下的地方接着来，她收好条子再上手
-    plan(e) { S.plan = { ...e, at: W.t }; freeze(); }, planEnd(e) { if (S.plan) note('do', '', { kind: 'plan', end: e.ok ? '' : 'no' }); S.plan = null; call('label', 'clearBig'); call('ui', 'wait', null); S.model = 'request'; S.since = W.t; still = ''; if (e.ok) gesture('accept', { small: true }, 0.7); },
+    plan(e) { S.plan = { ...e, at: W.t }; freeze(); }, planEnd(e) { if (S.plan) note('do', '', { kind: 'plan', lot: e.lot, ord: e.ord, end: e.ok ? '' : 'no' }); S.plan = null; call('label', 'clearBig'); call('ui', 'wait', null); S.model = 'request'; S.since = W.t; still = ''; if (e.ok) gesture('accept', { small: true }, 0.7); },
     stop(e) {
       for (const t of S.tools.values()) if (t.kind !== 'agent') did({ ...t, ok: false, cut: !t.off });      // 手上没做完的那几件：停在哪就写到哪
       const last = log()[log().length - 1], told1 = last?.who === 'do' && /^(stop|deny)$/.test(last.end); freeze(); hush(); S.model = 'idle'; S.tools.clear(); S.ask = S.permit = S.plan = null; S.stop = { ...e, at: W.t }; const user = e.why === 'interrupt', out = e.why === 'limit';   // 小助手停没停，等它们各自的消息，这里不替它们停
@@ -203,6 +203,7 @@ export async function init() {
     // 输出内容变了：她写成一个、递给你一个，台上当场落下一个，不等这一轮做完。你正看着台上那排，就先不动，看完了再落；收工那一下正要送的，交给它一起送
     goods(e) { const had = S.files; S.files = carry(e.files ?? []); if (mute || (cur?.kind === 'done' && !cur.laid)) return; if (serving) return again(S.files.filter(f => !had.includes(f)).length); setOut({ show: !past }); },
     done(e) {
+      if (S.todoStill === undefined) S.todos = [];                               // 示范里的单子没人替它收：和客户端一样，做完一轮就收掉
       hush(); settle(true); if (cur) { cur.dead = true; cur.stop?.(); cur = null; } come = []; S.model = 'idle'; S.tools.clear(); S.done = { ...e, at: e.seen ? -99 : W.t }; if (e.ask) ON.next(e); const fresh1 = carry(e.files ?? []), came = fresh1.filter(f => !S.files.includes(f)).length;
       if (fresh1.length) S.files = [...fresh1, ...S.files.filter(f => !fresh1.some(n => key(n) === key(f)))];      // files 是这一轮新添的，排最前；以前的接着摆着
       const text = told1(e), had = e.seen && text ? log().findLast(r => r.who === 'claude' && r.text === text) : null, rec = had || (text ? note('claude', text) : null); if (!had && (e.edits ?? fresh1).length) note('files', '', { files: e.edits ?? fresh1 }); S.done.n = rec?.n ?? 0; if (text) spoke();      // n：这份总结在聊天记录里是哪一条，走到她跟前就从那儿看起
@@ -366,13 +367,13 @@ export async function init() {
     if (S.tools.size) return running('agent') ? zh`等待子 Agent ${mmss(sec)}` : sec > 4 ? zh`等待中 ${mmss(sec)}` : null; return sec > 4 ? zh`等待模型响应 ${mmss(sec)}` : null;
   }
   function tellUI() {
-    const todos = todosNow(), board = JSON.stringify(todos); if (board !== todoKey) { todoKey = board; call('screens', 'todo', todos); }      // 白板：条目变了，或者她停下、开工了，都重画
+    const todos = todosNow(), board = JSON.stringify([todos, S.todoOld]); if (board !== todoKey) { todoKey = board; call('screens', 'todo', todos, S.todoOld); }      // 白板：条目变了，或者她停下、开工了，都重画
     const st = status(), rows = ordered(S.sessions.map(s => (s.here && !s.off ? { ...s, state: mine(), say: S.permit ? zh`等待批准` : S.plan ? zh`计划待确认` : undefined } : s))), key = JSON.stringify(rows); if (key !== sesKey) { sesKey = key; call('room', 'sessions', rows); }
     const me = rows.find(s => s.here), up = me?.parent && rows.find(s => s.id === me.parent); call('ui', 'tip', 'goods', young() ? zh`看看新的输出内容` : zh`看看输出内容`); call('ui', 'tip', 'hero', heroTip());
     call('ui', 'session', { title: S.session.title, from: up ? up.title : '', todo: todos.find(t => t.status === 'doing')?.text ?? null, n: todos.filter(t => t.status === 'done').length, total: todos.length, ctx: S.ctx?.pct ?? null, tidyAt: S.tidyAt, status: st, goods: S.files.filter(f => f.fresh !== false).length, old: older(), news: calls()?.kind === 'done', others: rows.filter(s => s.state === 'wait' && !s.here).length });
     call('ui', 'meter', S.meter ?? { state: 'unknown' });
     const need = S.ask ? zh`等待回答` : S.permit ? zh`等待批准` : S.plan ? zh`计划待确认` : '', title = need ? `${need} · ${TITLE}` : TITLE; if (document.title !== title) document.title = title;   // 窗口在别的后面时，看任务栏也知道在等你。不写是哪个会话：标题会被 Edge 记进历史，存到硬盘上
-    call('ui', 'overview', { session: S.session, status: st, todos, tasks: tasksNow(), agents: [...S.agents.values()].map(a => ({ ...a, sec: (a.over ?? W.t) - a.at })), ctx: S.ctx?.pct ?? null, tidyAt: S.tidyAt, meter: S.meter ?? { state: 'unknown' }, files: S.files, early: S.early, sessions: rows });
+    call('ui', 'overview', { session: S.session, status: st, todos, prior: S.todoOld, tasks: tasksNow(), agents: [...S.agents.values()].map(a => ({ ...a, sec: (a.over ?? W.t) - a.at })), ctx: S.ctx?.pct ?? null, tidyAt: S.tidyAt, meter: S.meter ?? { state: 'unknown' }, files: S.files, early: S.early, sessions: rows });
   }
   function update(dt) {
     for (const w of [...waits]) { if (w.b.dead) { waits.delete(w); w.rej(CUT); } else { const ok = !!w.test(); if (ok || W.t - w.at >= w.max) { waits.delete(w); w.res(ok); } } }
@@ -421,7 +422,7 @@ export async function init() {
   // 一个窗口：上面是聊天记录，下面接着说。d 是刚做完的那一轮：从总结看起，旁边列着输出内容，收起以后就算看过了。
   // 闲着就是派活，忙着就是插一句；真说出去才发，没说完的字按会话替你留着
   function meet(d) {
-    const id = S.session.id ?? '', anew = !!d && !d.told, had = takeUp(id), t = chat = face({}, d), half = () => t.s.stop || t.s.half || (!busy() && !t.s.done && t.s.todos.some(x => x.status !== 'done'));
+    const id = S.session.id ?? '', anew = !!d && !d.told, had = takeUp(id), t = chat = face({}, d), half = () => t.s.stop || (t.s.half && !busy());
     const note = () => (W.watch?.deaf ? W.watch.deaf : !S.link ? zh`连接断开，字替你留着` : S.stop?.why === 'limit' ? (asleep() ? zh`体力用完，字替你留着` : S.stop.until ? zh`体力用完，${S.stop.until} 恢复` : zh`体力用完`) : S.ask ? zh`她在等你回答，先收起再答` : S.permit ? zh`她在等你去客户端批准` : S.plan ? zh`计划在客户端里等你看` : '');
     const next = () => (t.s.next?.actions?.length ? t.s.next : half() ? { ask: zh`刚才停在半路`, actions: [zh`接着做`] } : {});      // 窗口开着的时候她又做完一轮，底下那句跟着换
     const r = call('ui', 'talk', { rows: log(), sum: !!d, from: d?.n, goods: () => t.s.files, busy, note, text: had, next, onPreview: f => bus.emit('preview', f) }); call('player', 'come'); if (anew) chatter(3);
@@ -433,7 +434,7 @@ export async function init() {
   }
 
   // 声音跟着身体走：她手指落下、脚落地、输出内容落到台上的那一刻才响
-  bus.on('hero:key', e => sfx(e?.enter ? 'enter' : 'key')); bus.on('hero:step', () => sfx('step', { pos: m.hero?.root?.position })); bus.on('hero:hand', k => sfx(k === 'take' ? 'paper' : 'card'));
+  bus.on('hero:key', e => sfx(e?.enter ? 'enter' : 'key')); bus.on('hero:step', () => sfx('step', { pos: m.hero?.root?.position })); bus.on('me:step', e => sfx('foot', { ...e, kind: m.room?.ground?.(e.x, e.z) })); bus.on('hero:hand', k => sfx(k === 'take' ? 'paper' : 'card'));
   bus.on('hero:put', () => { put = true; }); bus.on('goods:land', p => sfx('card', { pos: p }));
   bus.on('clawd:sound', e => sfx({ hello: 'crabHi', sit: 'crab', done: 'crabDone', fail: 'crab' }[e.kind] ?? 'crab', { pos: e.pos, id: e.note, rate: e.kind === 'fail' ? 0.75 : 1 }));
   function openGoods() {

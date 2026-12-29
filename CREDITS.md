@@ -14,9 +14,9 @@ Claude Office is an unofficial fan project, not affiliated with Anthropic. "Clau
 | 三维模型 · 3D model | lazy088 为这个项目做的，用了 Claude Code、GPT 生图和 Tripo · Made for this project by lazy088, using Claude Code, GPT image generation and Tripo |
 | 模型的许可 · Model license | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)：可以用、可以改，要署名，不能商用；改过的版本分享出去时，也用同样的许可 · Use it and change it with credit, not commercially, and share changes under the same license |
 
-这份许可管两个文件：`sketch/hero/claude-chan.vrm`，和 `sketch/src/claude-chan.js`（里面嵌着一张眼珠图，和模型来自同一批画）；还管所有画着主角的图：截图，和程序的图标（`host/icon.ico`，`sketch/index.html` 里也嵌着两张小的）。模型是怎么做的，写在 `sketch/hero/LICENSE.md` 里。角色设计归 ZipZipPipe。原作者没有参与这个项目，我们也没有单独去问过；上面这份许可只管我们做的模型，给不了角色设计本身的许可。
+这份许可管两个文件：`sketch/hero/claude-chan.vrm`，和 `sketch/src/claude-chan.js`（里面嵌着一张眼珠图，和模型来自同一批画）；还管所有画着主角的图：截图、宣传片的片段，和程序的图标（`host/icon.ico`，`sketch/index.html` 里也嵌着两张小的）。模型是怎么做的，写在 `sketch/hero/LICENSE.md` 里。角色设计归 ZipZipPipe。原作者没有参与这个项目，我们也没有单独去问过；上面这份许可只管我们做的模型，给不了角色设计本身的许可。
 
-This license covers two files: `sketch/hero/claude-chan.vrm`, and `sketch/src/claude-chan.js`, which has an iris image from the same set of drawings embedded in it. It also covers every picture of the character: the screenshots and the program's icon (`host/icon.ico`, with two small copies embedded in `sketch/index.html`). `sketch/hero/LICENSE.md` explains how the model was made. The character design belongs to ZipZipPipe, who isn't involved in this project, and we haven't asked them. The license above covers the model we made. It can't grant rights to the character design itself.
+This license covers two files: `sketch/hero/claude-chan.vrm`, and `sketch/src/claude-chan.js`, which has an iris image from the same set of drawings embedded in it. It also covers every picture of the character: the screenshots, the trailer clip and the program's icon (`host/icon.ico`, with two small copies embedded in `sketch/index.html`). `sketch/hero/LICENSE.md` explains how the model was made. The character design belongs to ZipZipPipe, who isn't involved in this project, and we haven't asked them. The license above covers the model we made. It can't grant rights to the character design itself.
 
 ## clawd
 
@@ -27,9 +27,9 @@ clawd is the mascot of Claude Code and belongs to Anthropic. The ones here are m
 
 ## 代码 · Code
 
-[MIT](LICENSE)。屋子、家具、桌上的杂物、窗外的东京、声音、界面，都是代码搭出来的，和代码一样用 MIT。主角的模型、`claude-chan.js`、画着她的截图和图标不在里面，按上面那张表来。MIT 只管代码，不包括 clawd 这个形象，也不包括 "Claude"、"Claude Code" 这些名字，那些是 Anthropic 的。
+[MIT](LICENSE)。屋子、家具、桌上的杂物、窗外的东京、声音、界面，都是代码搭出来的，和代码一样用 MIT。主角的模型、`claude-chan.js`、画着她的图（截图、宣传片的片段、图标）不在里面，按上面那张表来。MIT 只管代码，不包括 clawd 这个形象，也不包括 "Claude"、"Claude Code" 这些名字，那些是 Anthropic 的。
 
-[MIT](LICENSE). The rooms, the furniture, the clutter on the desks, Tokyo outside the windows, the sounds and the interface are all made in code, so the MIT license covers them too. The main character's model, `claude-chan.js`, and the screenshots and icon that show her are not covered. Their license is in the table above. The MIT license covers the code. It gives you no rights to clawd as a character, or to the names "Claude" and "Claude Code", which belong to Anthropic.
+[MIT](LICENSE). The rooms, the furniture, the clutter on the desks, Tokyo outside the windows, the sounds and the interface are all made in code, so the MIT license covers them too. The main character's model, `claude-chan.js`, and the pictures that show her (the screenshots, the trailer clip and the icon) are not covered. Their license is in the table above. The MIT license covers the code. It gives you no rights to clawd as a character, or to the names "Claude" and "Claude Code", which belong to Anthropic.
 
 ## 别人的库和字体 · Libraries and fonts
 

@@ -1,18 +1,19 @@
 // 玩家的眼睛和脚。两种状态：board 站在门口看全景（固定机位）、walk 走进屋里。
-// 防晕的规矩：不晃头；远距离换机位用一下淡切，不飞行；走动时谁也不许动玩家的镜头，只有你自己找她说话时才转过去看着她。
-import { THREE, W, bus, v3, clamp, damp, tween, ease, angDelta } from 'cw/core.js';
+// 走路要像人在走：起伏跟着真实的脚步，只加在画出来的那一眼上；看字、说话、站住时收干净，设置里能调能关。
+// 防晕的规矩：远距离换机位用一下淡切，不飞行；走动时谁也不许替玩家转头，只有你自己找她说话时才转过去看着她。
+import { THREE, W, bus, v3, clamp, damp, smooth, tween, ease, angDelta } from 'cw/core.js';
 import { gap } from 'cw/nav.js';
 import { CREW } from 'cw/crew.js';
 import { zh } from 'cw/lang.js';
 
-const EYE = 1.6, BODY = 0.27, SOFT = 0.1, WALK = 1.8, RUN = 3.0;
+const EYE = 1.6, BODY = 0.27, SOFT = 0.1, WALK = 1.8, RUN = 3.0, GAZE = 16;      // GAZE：走路时眼睛盯住正前方几米。盯得近，屋里四到八米的东西正好被抵消掉，看着又像平移
 const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '') || document.activeElement?.isContentEditable;
 const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 
 export async function init() {
   const cam = W.camera, L = W.layout, el = W.renderer.domElement;
   const keys = new Set(), mouse = { x: 0, y: 0, drag: null, zoom: false, over: false };
-  const me = { x: L.start.x, z: L.start.z, y: 0, yaw: 0, pitch: 0, vx: 0, vz: 0 };
+  const me = { x: L.start.x, z: L.start.z, y: 0, yaw: 0, pitch: 0, vx: 0, vz: 0, vy: 0 };      // vx、vz：朝自己的右边、后边走多快，边走边转头才不打滑；vy：上下台阶
   let mode = 'board', locked = false, peekYaw = 0, peekPitch = 0, turnAt = -9, focusPose = null, zoom = 0, fovNow = 50, met = null, stood = null;      // met：正对着她说话时的视线；stood：回首页前站在哪、朝哪
   const cur = { p: v3(), yaw: 0, pitch: 0, fov: 50 };             // 现在的镜头
   let peeking = null, blend = null;                                               // blend：正在平移 {from, k}
@@ -88,7 +89,7 @@ export async function init() {
   const set = (m, dur) => {
     trip = null; if (m !== 'walk') W.mods.mouse?.pause?.(); if (m === mode && !focusPose) return; const was = mode; mode = m; focusPose = met = null; peeking = null; peekYaw = peekPitch = 0;
     if (was === 'walk' && m !== 'walk') stood = { x: me.x, z: me.z, yaw: me.yaw, pitch: me.pitch };
-    if (m === 'walk' && was !== 'walk') { Object.assign(me, stood ?? { x: cur.p.x, z: cur.p.z, yaw: cur.yaw, pitch: clamp(cur.pitch, -0.5, 0.4) }, { vx: 0, vz: 0 }); settle(); me.y = L.floorY(me.x, me.z); }      // 头一次从首页镜头的位置起步，以后接着上次站的地方走
+    if (m === 'walk' && was !== 'walk') { Object.assign(me, stood ?? { x: cur.p.x, z: cur.p.z, yaw: cur.yaw, pitch: clamp(cur.pitch, -0.5, 0.4) }, { vx: 0, vz: 0, vy: 0 }); settle(); me.y = L.floorY(me.x, me.z); }      // 头一次从首页镜头的位置起步，以后接着上次站的地方走
     travel(dur ?? 0.5); bus.emit('mode', m);
   };
   const focus = (target, { dur = 0.6 } = {}) => { if (trip === 'cam' && target !== 'talk') trip = null; peeking = met = null; peekYaw = peekPitch = 0; const q = pose(camOf(target)); focusPose = { ...(target === 'talk' ? aside(q) : q), tray: target === 'goods' }; return travel(dur); };
@@ -151,13 +152,13 @@ export async function init() {
     met = aimHer(); peekYaw = peekPitch = 0; return travel(0.6, 1.3);
   };
   // 按 R：不用自己走，眼前暗一下就到她跟前；说完送你回原来的地方。本来就在她跟前的，只是转过去看着她
-  let trip = null; const goHome = () => { const t = trip; trip = null; if (t && t !== 'cam') { Object.assign(me, t, { vx: 0, vz: 0 }); settle(); me.y = L.floorY(me.x, me.z); } };
+  let trip = null; const goHome = () => { const t = trip; trip = null; if (t && t !== 'cam') { Object.assign(me, t, { vx: 0, vz: 0, vy: 0 }); settle(); me.y = L.floorY(me.x, me.z); } };
   // 离得远、隔着墙、站在她背后（她转不过来）：带你到她正面
   const come = () => {
     if (trip && focusPose?.tray) { focusPose = null; return meet(); }      // 按 R 过来、正看着输出内容，她又问你：人已经在这儿，转过去看她就行
     if (trip === 'cam' && focusPose) return focus('talk');                 // 正看着窗口，她又问你：人没动，把她转回中间
     if (met || trip || !top()) return; peeking = null; if (mode !== 'walk') { if (small()) return unfocus(); trip = 'cam'; return focus('talk'); }
-    focusPose = null; if (Math.hypot(me.x - _h.x, me.z - _h.z) > 3.4 || shutIn() || Math.abs(angDelta(L.boss.ry, Math.atan2(me.x - L.boss.x, me.z - L.boss.z))) > 2.3) { trip = { x: me.x, z: me.z, yaw: me.yaw, pitch: me.pitch }; const b = L.boss, p = b.at(b.talk, b.r + 0.8); Object.assign(me, { x: p.x, z: p.z, vx: 0, vz: 0, y: L.floorY(p.x, p.z) }); settle(); }
+    focusPose = null; if (Math.hypot(me.x - _h.x, me.z - _h.z) > 3.4 || shutIn() || Math.abs(angDelta(L.boss.ry, Math.atan2(me.x - L.boss.x, me.z - L.boss.z))) > 2.3) { trip = { x: me.x, z: me.z, yaw: me.yaw, pitch: me.pitch }; const b = L.boss, p = b.at(b.talk, b.r + 0.8); Object.assign(me, { x: p.x, z: p.z, vx: 0, vz: 0, vy: 0, y: L.floorY(p.x, p.z) }); settle(); }
     return meet();
   };
   // stay：你自己迈步走开的，就从这儿接着走，不送回去
@@ -232,7 +233,7 @@ export async function init() {
   const least = (list, score) => { let best = null, low = 1e9; for (const h of list) { const s = score(h); if (s !== null && s < low) { low = s; best = h; } } return best; };
   const findNear = () => {
     const best = peeking || (mode === 'walk' && focusPose && !focusPose.tray && !locked) ? BACK : locked ? null : mode === 'walk' ? least(W.hot, reach) : !mouse.over || mouse.drag || W.mods.mouse?.can?.() ? null : least(W.hot, h => (h.off?.() ? null : aim(h, (h.px ?? 74) * innerHeight / 1080)));
-    if (best !== W.near) { W.near = best; bus.emit('near', best); el.style.cursor = best && mode !== 'walk' ? 'pointer' : ''; }
+    if (best !== W.near) { W.near = best; bus.emit('near', best); el.style.cursor = best && mode !== 'walk' ? 'var(--cur-hand)' : ''; }
   };
   // ---- 走动时才有的两种提示：十五个工位、落地窗 ----
   const BACK = { id: 'back', name: '', verb: zh`退回来`, pos: v3(), act: () => unfocus() }, walking = () => mode !== 'walk' || !!focusPose; let priv = false; bus.on('privacy', v => { priv = !!v; });
@@ -255,27 +256,43 @@ export async function init() {
   const walled = q => { const c = cam.position; return !!L.rooms?.some(r => [['n', r.z0, 0], ['s', r.z1, 0], ['w', r.x0, 1], ['e', r.x1, 1]].some(([k, at, v]) => { const a = v ? c.x : c.z, b = v ? q.x : q.z; if (!r[k] || r[k] === 'glass' || (a - at) * (b - at) >= 0) return false; const t = (at - a) / (b - a), o = v ? c.z + (q.z - c.z) * t : c.x + (q.x - c.x) * t; return v ? o > r.z0 && o < r.z1 : o > r.x0 && o < r.x1; })); };
 
   const _e = new THREE.Euler(0, 0, 0, 'YXZ');
+  // 走路的手感。gait：r、b 是真正走出去的速度（朝右、朝后），s 是走到第几步（整数时脚落地，站着停在半步），from 是这一趟从哪儿起步，owe 是还欠一声并脚，k 是起伏放出来几成
+  const gait = { r: 0, b: 0, s: 0.5, from: 0.5, owe: false, since: 9, k: 0, lag: 1 / 60 }, sway = W.sway = { on: false, p: v3(), q: new THREE.Quaternion() };
+  const BOBS = [0, 0.5, 1]; let bob = W.reduce ? 0 : 1; try { const v = localStorage.getItem('cw-bob'); if (v && BOBS.includes(+v)) bob = +v; } catch {}      // 起伏：0 关、0.5 轻、1 正常。存过 0 也算选过；没选过、Windows 又关了动画效果的，先不晃
+  const land = pace => { gait.since = 0; if (mode === 'walk') bus.emit('me:step', { x: me.x, z: me.z, left: !!(Math.floor(gait.s) & 1), run: pace > 2.4, gain: clamp(0.5 + 0.28 * pace, 0.5, 1.35) }); };
+  const feel = (dt, mx, mz, own) => {                               // mx、mz：这一帧真挪了多少；own：自己最多能走多少，被椅子推开、被退回去的不算步子
+    const s = Math.sin(me.yaw), c = Math.cos(me.yaw), far = Math.hypot(mx, mz), k = (far > own ? own / far : 1) / Math.max(dt, 1e-3);
+    gait.r = damp(gait.r, (mx * c - mz * s) * k, 14, dt); gait.b = damp(gait.b, (mx * s + mz * c) * k, 14, dt); gait.since += dt; gait.lag = damp(gait.lag, dt, 2, dt);
+    const pace = Math.hypot(gait.r, gait.b); if (pace > 0.3 && gait.owe && gait.s === gait.from) gait.s = --gait.from;      // 还没并上脚就又走了：下一脚还是那只
+    const n = Math.floor(gait.s); if (pace > 0.3) { gait.s += pace * dt / (0.35 + 0.25 * pace); gait.owe = gait.s - gait.from > 0.25; if (Math.floor(gait.s) > n) land(pace); }
+    else { if (gait.s !== gait.from) gait.s = gait.from = n + 1.5; if (gait.owe && gait.since > 0.32) { gait.owe = false; land(pace); } }      // 站住了：回到半步（这时起伏正好是 0，看不出跳），过一会儿后脚轻轻并上来
+    gait.k = damp(gait.k, mode !== 'walk' || focusPose || met || locked || blend ? 0 : 1, 10, dt);
+    const a = bob * gait.k * (1 - 0.7 * zoom) * (1 - smooth(0.045, 0.08, gait.lag)) * smooth(0.3, 1.1, pace); sway.on = a > 1e-3; if (!sway.on) return;
+    const u = gait.s - 0.08, t = 2 * Math.PI * u, lr = Math.sin(Math.PI * u), up = -(0.019 + 0.0035 * pace) * a * (Math.cos(t) + 0.2 * Math.cos(2 * t)), side = 0.006 * a * lr;      // 走路上下 5 厘米、快走 6 厘米，和真人差不多；左右只有 1.2 厘米，两步一个来回，再大就嫌摆得慌。脚先着地，身子晚一点点压到最低
+    sway.p.set(side * c, up, -side * s); sway.q.setFromEuler(_e.set(-up / GAZE, side / GAZE, -rad(a * (0.05 * pace * lr + 0.12 * gait.r))));
+  };
   function update(dt) {
+    const x0 = me.x, z0 = me.z; let own = 0;
     if (mode === 'walk' && !focusPose) {
       let ix = 0, iz = 0; if (!locked) for (const k of keys) { const m = MOVE[k]; if (m) { ix += m[0]; iz += m[1]; } }
-      const n = Math.hypot(ix, iz) || 1, sp = (ix || iz) ? (keys.has('run') ? RUN : WALK) : 0, s = Math.sin(me.yaw), c = Math.cos(me.yaw);
-      const wx = (ix * c + iz * s) / n * sp, wz = (-ix * s + iz * c) / n * sp;
-      me.vx = damp(me.vx, wx, 14, dt); me.vz = damp(me.vz, wz, 14, dt);
-      const n2 = Math.max(1, Math.ceil(Math.hypot(me.vx, me.vz) * dt / 0.08)); for (let i = 0; i < n2; i++) { me.x += me.vx * dt / n2; me.z += me.vz * dt / n2; settle(); }      // 卡顿时一步拆成几小步，不会跨过玻璃墙
-      me.y = damp(me.y, L.floorY(me.x, me.z), 10, dt);      // 上下台阶时眼睛跟着慢慢升降
-    }
+      const n = Math.hypot(ix, iz), sp = n ? (keys.has('run') ? RUN : WALK) / n : 0, ex = ix * sp - me.vx, ez = iz * sp - me.vz, off = Math.hypot(ex, ez), rate = n ? 9 : 12;
+      const k = off ? Math.min(1, Math.max(1 - Math.exp(-rate * dt), 0.5 * rate * dt / off)) : 0; me.vx += ex * k; me.vz += ez * k;      // 差不到半米每秒时匀速收尾，真的停住，不拖尾巴
+      const s = Math.sin(me.yaw), c = Math.cos(me.yaw), wx = me.vx * c + me.vz * s, wz = -me.vx * s + me.vz * c; own = Math.hypot(wx, wz) * dt;
+      const n2 = Math.max(1, Math.ceil(own / 0.08)); for (let i = 0; i < n2; i++) { me.x += wx * dt / n2; me.z += wz * dt / n2; settle(); }      // 卡顿时一步拆成几小步，不会跨过玻璃墙
+      const y = L.floorY(me.x, me.z), d = me.y - y, q = (me.vy + 14 * d) * dt, e = Math.exp(-14 * dt); me.y = y + (d + q) * e; me.vy = (me.vy - 14 * q) * e;      // 上下台阶：起头是圆的，不冲过头
+    } else me.vx = me.vz = me.vy = 0;                                 // 凑近看时清掉，退回来不会自己滑一段
     if (met && (peekYaw || peekPitch) && W.t - turnAt > 0.8) { peekYaw = Math.abs(peekYaw) < 1e-3 ? 0 : damp(peekYaw, 0, 3, dt); peekPitch = Math.abs(peekPitch) < 1e-3 ? 0 : damp(peekPitch, 0, 3, dt); }
     chase(dt); follow(dt); settleTray(dt); if (!blend) snap();
     zoom = damp(zoom, mouse.zoom ? 1 : 0, 12, dt); if (zoom < 0.001) zoom = 0;
     cam.position.copy(cur.p); _e.set(cur.pitch, cur.yaw, 0); cam.quaternion.setFromEuler(_e);
     const fov = fit(cur.fov) * (1 - 0.5 * zoom); if (Math.abs(fov - fovNow) > 0.01) { fovNow = fov; cam.fov = fov; cam.updateProjectionMatrix(); }
-    if (mode === 'walk') nearPane(); findNear();
+    feel(dt, me.x - x0, me.z - z0, own); if (mode === 'walk') nearPane(); findNear();
   }
   bus.on('resize', () => { fovNow = 0; });
   snap();
 
   return {
-    get mode() { return mode; }, get small() { return small(); }, get focused() { return !!focusPose; }, get peek() { return peeking?.desk ?? -1; }, get me() { return me; }, get met() { return !!met; }, get dragging() { return !!mouse.drag; },
+    get mode() { return mode; }, get small() { return small(); }, get focused() { return !!focusPose; }, get peek() { return peeking?.desk ?? -1; }, get me() { return me; }, get met() { return !!met; }, get bob() { return bob; }, set bob(v) { bob = v; try { localStorage.setItem('cw-bob', v); } catch {} }, get dragging() { return !!mouse.drag; },
     set, focus, unfocus, meet, come, part, turn, walled, her: () => her(), halt: () => keys.clear(), lock: v => { locked = !!v; if (v) keys.clear(); }, update,              // 有界面开着：人站住
   };
 }

@@ -21,7 +21,7 @@ let wasFull = false // 上一回量的，额度是不是用完了
 export const forget = () => {
   notes = []
   size = 0
-  alive = new Set(['prompt', 'plan'])
+  alive = new Set(['prompt', 'aside', 'plan'])
   named = new Map()
   latest = new Map()
   wasFull = false
@@ -47,7 +47,7 @@ const tagOf = (e: string, d: any): string => {
     case 'prompt.submit': {
       const done = /<task-id>([\w-]+)<\/task-id>/.exec(d.text ?? '')
       if (done) alive.delete(`job:${done[1]}`)
-      return d.duringTurn ? '' : 'prompt'
+      return d.duringTurn ? 'aside' : 'prompt' // 她忙着时插的话，也留最近一句：待办上那句"你插话之前定的"要靠它
     }
     case 'job.end':
       alive.delete(`job:${/<task-id>([\w-]+)</.exec(d.text ?? '')?.[1]}`)
@@ -114,7 +114,8 @@ export const keep = (row: Row, line: string, isClean: boolean): void => {
   }
   // 你又开口了、待办整张换了：以前那几条就不用特别留着了
   const isWhole = note.tag === 'plan' && (Array.isArray(d.input?.items) || Array.isArray(d.input?.todos))
-  if (note.tag === 'prompt' || isWhole) for (const old of notes) if (old.tag === note.tag) old.tag = ''
+  const isGone = (tag: string) => tag === note.tag || (note.tag === 'prompt' && tag === 'aside') // 你另起一轮，上一轮插的话也不用留了
+  if (/^(prompt|aside)$/.test(note.tag) || isWhole) for (const old of notes) if (isGone(old.tag)) old.tag = ''
   notes.push(note)
   size += line.length
   if (size <= KEEP_MAX) return
