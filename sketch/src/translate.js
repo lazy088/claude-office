@@ -1,6 +1,6 @@
 // 翻译：客户端那边真发生的事 → 世界里的演出。录下来的、以后实时送来的，格式一样，走的都是这里。
 // 有这一笔才有那一演；认不出来的工具照写名字，不猜。来的是什么见 claudeoffice/README.zh-CN.md，演什么见 director.js。
-import { isOutput, named, OUTPUTS_MAX } from 'cw/client.js';
+import { isOutput, named, OUTPUTS_MAX, hide, unhide, veil } from 'cw/client.js';
 import { zh, chars } from 'cw/lang.js';
 
 const flat = s => String(s ?? '').replace(/\s+/g, ' ').trim();
@@ -144,7 +144,7 @@ export function translator(push, meta = {}) {
     if (LIST.test(tool)) { ok ? jot(d.id, tool, a) : unjot(d.id); if (d.isOld) { moved = false; pin(); } if (ok && tool === 'TaskCreate') rename(d.id, r?.task?.id); if (ok && u && /__wrap_up$/.test(tool)) wrapped(a); return; }
     if (tool === 'AskUserQuestion') return asking === d.id || /^q/.test(asking ?? '') ? answered(r?.answers ?? a.answers ?? {}, ok ? 'client' : undefined) : undefined;      // q 开头的编号是这边起的：旧小模组说不出是哪道题
     if (tool === 'ExitPlanMode') { if (planning) send('planEnd', { ok, ...lots.get(d.id) }); planning = null; return; }
-    if (permit && allowed && !ok) { permit = null; allowed = 0; send('permitEnd', { ok: false }); }      // 你拒绝了，但让她接着干：那件活当场失败
+    if (permit && !permit.by && allowed && !ok) { permit = null; allowed = 0; send('permitEnd', { ok: false }); }      // 你拒绝了，但让她接着干：那件活当场失败
     if (u?.off) return; if (u) send('tool', { id: d.id, at: 'end', ok, ...outcome(tool, r, d.error) }); if (!ok) return;      // 半路才接上的，只听见它做完：手上没这件活，可转到后台的、写好的文件照样算
     const job = r?.backgroundTaskId ?? (tool === 'Monitor' ? r?.taskId : undefined); if (job) launch(job, d.id, a.description, a.command);      // 盯梢（Monitor）也在后台跑，客户端一样列
     if (/^(TaskStop|KillShell)$/.test(tool)) close(String(a.task_id ?? a.shell_id ?? ''), 'stop');
@@ -193,7 +193,7 @@ export function translator(push, meta = {}) {
   // ticked：她收尾了，全打勾；squeezed：动过以后对话压缩过；waits：这一轮完了，后台的小助手还没完，或者刚完、还没来叫她；ended：这一轮已经完过了；atTool：她最后在用工具，不是在说话；
   // midway：窗口打开时她正干到一半；seg：你开过几回口（插话也算），后台的小助手只等你最近一回开口以后派的
   const LIST = /^(TodoWrite|TaskCreate|TaskUpdate)$|__(update_plan|wrap_up)$/, STATE = { pending: 'todo', in_progress: 'doing', completed: 'done' };
-  const plain = s => flat(String(s ?? '').replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\[([^\]]+)\]\([^)\s]*\)/g, '$1'));      // 客户端那边反引号、加粗、链接都画出来，板子上只写字
+  const plain = s => flat(unhide(veil(hide(s).replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\[(?!\])((?:[^\]\[]{0,500}\[[^\]\[]{0,200}\]){0,20}?[^\]\[]{0,1000})\]\([^)\s]*\)/g, '$1'))));      // 客户端那边反引号、加粗、链接都画出来，板子上只写字
   const items = l => (Array.isArray(l) ? l : []).flatMap(x => { const c = x?.content ?? x?.text, text = /^(string|number)$/.test(typeof c) ? plain(c) : ''; return text ? [{ text, status: STATE[x.status] ?? 'todo' }] : []; });
   const away = () => [...crew.values()].some(c => !c.over && c.seg === seg) || [...jobs.values()].some(j => j.flow && !j.state && j.seg === seg), offers = () => !!recap && (stuck(recap) || acts(recap).some(x => (x.action ? x.action !== 'new_session' : x.label)));
   function pin() {
@@ -323,7 +323,7 @@ export function translator(push, meta = {}) {
     'step.block'(d) { if (d.kind !== 'thinking') return; if (!d.agentId) return send('think', { on: true }); back(d.agentId); doing(d.agentId, 'think'); },
     'step.tool'(d) { if (d.agentId) { back(d.agentId); return doing(d.agentId, ...hand(d.name, {})); } speak(); top = d.at; begin(d.id, d.name); },
     // 她"想"的里头带着字的，是写给你看的短句，客户端当正文显示，这里也当她说的话。真在想的那些，来的时候一个字都没有
-    'step.piece'(d) { if (d.id) return grow(d.id, d.so); if (!d.so) return; if (d.at !== from) { speak(); from = d.at; } words = d.so; heard.add(d.at); if (d.at < top) speak(); },      // 一段话说没说完，看后面有没有接着来别的；参数写没写完，自己看得出来
+    'step.piece'(d) { if (d.id) return grow(d.id, d.so); if (!d.so) return; if (d.at !== from) { speak(); from = d.at; words = ''; } if (!/\S/.test(words) && /\S/.test(d.so)) send('write'); words = d.so; heard.add(d.at); if (d.at < top) speak(); },      // 一段话说没说完，看后面有没有接着来别的；参数写没写完，自己看得出来
     'step.close'(d) {
       if (d.agentId) { const b = d.blocks?.findLast?.(x => x.kind === 'tool'), c = crew.get(d.agentId); if (!c) return; const tok = cost(d.usage); return b ? doing(d.agentId, ...hand(b.name, b.input ?? {}), tok) : void (c.tok = tok || c.tok); }
       for (const b of d.blocks ?? []) if (b.kind !== 'tool' && b.text && !heard.has(b.at)) { speak(); words = b.text; } else if (b.kind === 'tool' && b.input) { grow(b.id, JSON.stringify(b.input)); jot(b.id, b.name ?? '', b.input); } else if (b.text && b.at === from && words) words = b.text;      // 还没说出口的那段，以整步写完的这份为准
@@ -336,7 +336,7 @@ export function translator(push, meta = {}) {
     'permission.ask'(d) {
       if (d.agentId) { const c = crew.get(d.agentId); if (c) permit = { by: d.agentId, was: [c.tool ?? 'think', c.text ?? ''] }; doing(d.agentId, 'permit', zh`等待批准`); }
       else if (d.tool === 'AskUserQuestion') return asking ? undefined : ask('q' + ++serial, d.input?.questions); else if (d.tool === 'ExitPlanMode') { planning = true; return send('plan', {}); } else permit = {};
-      const v = look(d.tool, d.input ?? {}); if (permit) send('permit', { id: 'p' + ++serial, what: clip([crew.get(d.agentId)?.name, v.name ?? v.cmd ?? v.path ?? d.tool].filter(Boolean).join(zh`：`), 120) });
+      const v = look(d.tool, d.input ?? {}); if (permit) send('permit', { id: 'p' + ++serial, by: d.agentId, what: clip([crew.get(d.agentId)?.name, v.name ?? v.cmd ?? v.path ?? d.tool].filter(Boolean).join(zh`：`), 120) });
     },
     // 新的小模组说得出是哪道题、怎么收场的，这边也就能答。旧的只有上面那句"要问你"，答完了看工具的结果。response：没选，另外写了一段
     'ask.open'(d) { ask(d.id, d.questions); },
@@ -389,7 +389,7 @@ export function translator(push, meta = {}) {
     take(r) { if (r.e !== 'interrupt' && r.e !== 'session.state') this.tick(r.t); now = r.t; ON[r.e]?.(r.d ?? {}); },
     tick(t) {
       if (spent && t >= wake) { failed = 0; send('meter', fuel(t)); }                // 到点了，体力回来
-      if (allowed && t - allowed > 40) { allowed = 0; const { by, was } = permit ?? {}; permit = null; send('permitEnd', {}); if (by) doing(by, ...was); }      // 说了"接着干"：框收了。批了是这一句，拒绝了但让她换个办法也是这一句，所以不演批没批；真拒绝的，那件活后面会写"已拒绝"
+      if (allowed && t - allowed > 40) { const late = (t - allowed) / 1000, { by, was } = permit ?? {}; allowed = 0; permit = null; send('permitEnd', { late, by }); if (by) doing(by, ...was); }      // 说了"接着干"：框收了。批了是这一句，拒绝了但让她换个办法也是这一句，所以不演批没批；真拒绝的，那件活后面会写"已拒绝"
       for (const [id, j] of jobs) if (j.gone && !j.state && t - j.gone > 3000) close(id, 'done');
       for (const [id, s] of strays) if (t - s.at > 3000) launch(id, id, s.say, s.cmd, (t - s.at) / 1000);
       if (on && idleAt && t - idleAt > 1500) { on = false; idleAt = 0; waits = away(); ended = true; pin(); send('done', { recap: [], files: [] }); }      // 客户端说已经闲下来了，却一直没等到"这一轮完了"：不能让她一直装作在干活

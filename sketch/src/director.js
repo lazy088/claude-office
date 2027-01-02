@@ -4,7 +4,7 @@
 //   一下子来好几个，落在最后那个上。跳过去的，回看里都记着。
 // 事件格式和以后真的桥一样，草图里由 demo.js 发。这里不编任何内容，没有事件就不动。
 import { W, bus, clamp } from 'cw/core.js';
-import { edited, rowOf, unquote } from 'cw/client.js';
+import { edited, rowOf, unquote, LULL } from 'cw/client.js';
 import { zh, EN, chars } from 'cw/lang.js';
 
 const CUT = Symbol('cut');
@@ -19,7 +19,7 @@ export async function init() {
   const TITLE = document.title;
   let mute = false;                                                               // 半路打开、往后跳一段的时候，先把之前的事一口气记进来：只记账，不演、不出声
   const m = W.mods, call = (mod, fn, ...a) => { if (mute) return; try { return m[mod]?.[fn]?.(...a); } catch (e) { console.error(`[导演 ${mod}.${fn}]`, e); } };
-  const fresh = () => ({ link: true, session: {}, model: 'idle', since: 0, turnAt: 0, wraps: [], tools: new Map(), jobs: new Map(), agents: new Map(), todos: [], ask: null, permit: null, plan: null, compact: false, stop: null, half: false, done: null, next: null, files: [], ctx: null, tidyAt: null, meter: null, flow: null, sessions: [] });
+  const fresh = () => ({ link: true, session: {}, model: 'idle', since: 0, turnAt: 0, idled: 0, holdAt: null, free: 0, wrote: false, wraps: [], tools: new Map(), jobs: new Map(), agents: new Map(), todos: [], ask: null, permit: null, plan: null, compact: false, stop: null, half: false, done: null, next: null, files: [], ctx: null, tidyAt: null, meter: null, flow: null, sessions: [] });
   let telling = false, tells = 0, put = false, flowOn = null, sesKey = '', todoKey = '', S = fresh(), cur = null, come = [], flipAt = -9, ges = null, still = '', stillAt = 0, lastSub = null, lastScreen = 0, bare = false, rolled = '', bgOn = null, lastBg = null;      // rolled：大屏名单写到哪一步了；bgOn：大屏正写着哪条命令转到后台；lastBg：刚转到后台的是哪条。cur：台上正演着的那件；come：刚来、还没上台的；ges：她正做着的手势
   let priv = false; bus.on('privacy', v => { priv = !!v; if (m.label?.bigOn) { if (S.ask) askBig(); else if (S.stop) stopBig(); } if (S.permit && still === 'permit') hero('permit', { text: priv ? '' : S.permit.what ?? '' }); });       // 大字底下那行小字、她手里那张卡，也跟着遮
   const waits = new Set(); let mouth = 0, serving = false, shown = null;         // mouth：最近是哪一句在动嘴；serving：你正在看输出内容；shown：台上现在摆的是哪一批
@@ -62,7 +62,12 @@ export async function init() {
     if (moved) relog();
   };
   const did = t => { if (t.silent && t.ok !== false && !t.cut && !t.off) return null; const r = rowOf(t); return note('do', r.text, t.bg ? { ...r, id: t.id, state: 'run' } : r); };      // 哪一类、写什么，都照客户端的说法来，见 client.js；silent：办成了自己另有一行，不重复写
-  const atHand = () => (S.model === 'idle' || S.ask ? null : [...S.tools.values()].map(t => ({ ...rowOf(t), sec: W.t - t.begun, wait: !!S.permit })));      // 她手上正在做的几件：聊天记录最底下那一行"正在……"；没在干活是 null
+  // 她手上正在做的几件：聊天记录最底下那一行"正在……"。没在干活、等你答题或看计划、在压缩对话、已经在写正文了，就没有这一行，是 null
+  const going = () => S.model !== 'idle' && S.link && !S.ask && !S.plan && !S.compact && (S.tools.size > 0 || !S.wrote), atHand = () => (going() ? [...S.tools.values()].map(t => ({ ...rowOf(t), wait: !!S.permit })) : null);
+  // 等你答题、批准、看计划：从头一样摆出来算起，全收了才算完，叠在一起的只算一次。late：收的这一声晚到了几秒
+  const stall = () => { S.holdAt ??= W.t; }, unstall = (late = 0) => { if (S.holdAt == null || S.ask || S.permit || S.plan) return; S.idled += W.t - late - S.holdAt; S.holdAt = null; };
+  // 那一行要的：free，手上空了几秒；sec，这一轮忙了几秒，等你的不算，正等着的时候是 0（不写）
+  const pace = () => ({ free: W.t - S.free, think: S.model === 'think', sec: S.holdAt != null || !S.turnAt ? 0 : W.t - S.turnAt - S.idled });
   // 半路才看到的会话、从中间开演的：前面说过、做过的，一次补进聊天记录，不演
   const recall = rows => { if (log().length) return; const l = rows.map(r => { const o = r.it ? rowOf(r.it) : r; return note(r.who, o.text, { ...o, at: r.ago == null ? null : new Date(Date.now() - r.ago * 60000) }); }); for (const w of S.wraps) if (w.at) w.gap = l[w.at - 1]; lay(); };      // 不知道是几点说的，就不写几点。it：做过的一件事，写法和当场做的一样
   const review = () => (log().length ? call('ui', 'log', log()) : call('ui', 'toast', { title: zh`还没有可以回看的`, text: zh`她开始工作以后，每一步都会记在这里` }));
@@ -133,7 +138,7 @@ export async function init() {
     task(e) {
       cutAll(); if (!serving && shown !== S.files) setOut(); if (S.todoStill === undefined && !e.same) S.todos = [];      // 上一轮没演完的不演了，输出内容先摆好
       hush(); W.power = S.link ? 1 : 0.35; if (e.same) { const l = log(), i = l.findLastIndex(r => /^(files|you)$/.test(r.who) || /^(mail|tick)$/.test(r.kind)); if (l[i]?.who === 'files') l.splice(i, 1); }      // 还是上一轮：改过的单子等她这回说完，一起再列。隔着来信的是更早一轮的，不动
-      Object.assign(S, { model: 'request', since: W.t, turnAt: W.t, stop: null, half: false, done: null, ask: null, permit: null, plan: null }); S.tools.clear();
+      Object.assign(S, { model: 'request', since: W.t, turnAt: W.t, idled: 0, holdAt: null, free: W.t, wrote: false, stop: null, half: false, done: null, ask: null, permit: null, plan: null }); S.tools.clear();
       for (const [id, a] of S.agents) if (a.state !== 'run') { call('clawd', 'dismiss', id); S.agents.delete(id); }     // 上一轮做完的，等玩家再开口才走
       const here = !!sent && String(e.text ?? '').includes(sent.text) && W.t - sent.at < 30; if (here) sent = null;
       call('label', 'clearBig'); noAsk(); if (e.text != null) asked(); else if (S.wraps.length && !e.same) S.wraps[S.wraps.length - 1].gap ??= log()[log().length - 1]; if (e.text) { note('you', e.text);      // text 是空的一句：你只发了图
@@ -148,16 +153,17 @@ export async function init() {
       if (e.state === 'seen') { asked(); sent = { text, at: W.t }; call('hero', 'nod', 2); sayUI(zh`她看到你插的话了`, '', { level: 'done', over: zh`听到了` }); }
       if (e.state === 'refused') { if (!rec && text) note('you', text, { tag: e.unsure ? zh`没回音` : zh`没送到` }); sayUI(...(e.title ? [e.title, e.why] : unsent(false, e.slash)), { level: 'fail', over: rec ? zh`听到了` : zh`正在送过去…` }); }
     },
-    wait() { S.model = 'request'; S.since = W.t; },
-    think(e) { const on = e.on !== false; S.model = on ? 'think' : 'request'; S.since = W.t; if (!on) return; if (come.length) stage(); if (cur?.kind === 'done' || (cur?.kind === 'compact' && !S.compact)) drop(); settle(); },      // 开始想了：她当场去想，大屏上没放完的自己放完
-    say(e) { note('claude', e.text); spoke(); if (!S.stop) { S.model = 'say'; S.since = W.t; } call('ui', 'sub', e.text); chatter(clamp(e.text.length / 10, 1.2, 4)); },
+    wait() { S.model = 'request'; S.since = W.t; S.wrote = false; },
+    write() { S.wrote = true; },      // 正文开始一个字一个字往外出了
+    think(e) { const on = e.on !== false; S.model = on ? 'think' : 'request'; S.since = W.t; if (!on) return; S.wrote = false; if (come.length) stage(); if (cur?.kind === 'done' || (cur?.kind === 'compact' && !S.compact)) drop(); settle(); },      // 开始想了：她当场去想，大屏上没放完的自己放完
+    say(e) { S.wrote = false; note('claude', e.text); spoke(); if (!S.stop) { S.model = 'say'; S.since = W.t; } call('ui', 'sub', e.text); chatter(clamp(e.text.length / 10, 1.2, 4)); },
     tool(e) {
       if (e.at === 'start') {
-        S.model = 'tool'; S.since = W.t; const t = { ...e, begun: W.t }; S.tools.set(e.id, t); if (e.kind !== 'agent' && !e.quiet && !mute) come.push(t); return;      // quiet：加载工具这种一闪就过的，不上大屏
+        S.model = 'tool'; S.since = W.t; S.wrote = false; const t = { ...e, begun: W.t }; S.tools.set(e.id, t); if (e.kind !== 'agent' && !e.quiet && !mute) come.push(t); return;      // quiet：加载工具这种一闪就过的，不上大屏
       }
       // live：她还在写，一段段到（grow）；写完了（input）才开始算运行了多久
       const t = S.tools.get(e.id); if (!t) return; if (e.at === 'input' && t.live) t.begun = W.t; Object.assign(t, e, { kind: t.kind, name: e.name ?? t.name }); if (e.at === 'grow') { t.grown = (t.grown ?? 0) + 1; return; }
-      if (e.at === 'end') { if (e.void) { come = come.filter(x => x !== t); if (cur?.it === t) drop(); } else if (t.kind !== 'agent') { if (e.ok) t.off = undefined; did(t); } if (t.bg) lastBg = t.cmd; t.over = W.t; S.tools.delete(e.id); if (!S.tools.size) { S.model = 'request'; S.since = W.t; } }
+      if (e.at === 'end') { if (e.void) { come = come.filter(x => x !== t); if (cur?.it === t) drop(); } else if (t.kind !== 'agent') { if (e.ok) t.off = undefined; did(t); } if (t.bg) lastBg = t.cmd; t.over = W.t; S.tools.delete(e.id); if (!S.tools.size) { S.model = 'request'; S.since = S.free = W.t; } }
     },
     bg(e) { if (e.state === 'start') { S.jobs.set(e.id, post(e.id, { kind: 'cmd', name: e.name, cmd: e.cmd ?? lastBg, state: 'run', over: undefined, ...(e.ago && { at: W.t - e.ago }) })); lastBg = null; } else if (e.state === 'out') { const j = S.jobs.get(e.id); if (j) j.tail = e.tail; } else { const j = S.jobs.get(e.id) ?? taskOf(e.id), first = j?.state === 'run'; if (j && j.state !== e.state) { j.state = e.state; j.tail = e.tail ?? j.tail; if (first) { j.over = W.t; const row = log().findLast(r => r.kind === 'run' && r.id === e.id); if (row) { row.state = ''; relog(); } } landed(j); if (first) { after(6, () => { S.jobs.delete(e.id); vend(); }); sfx('drop', { pos: spot('vend', 0.5), delay: 0.45 }); } } if (e.told !== false) noted(e.id, j?.name ?? j?.cmd ?? e.name ?? '', e.state, e.of); } vend(); },
     agent(e) {
@@ -184,14 +190,14 @@ export async function init() {
     mail(e) { note('do', e.text, { kind: e.kind ?? 'mail' }); },                   // 不是你说的话（小助手的报告、别的会话、定时任务）：并进聊天记录那行灰字，不单独演
     compact(e) { S.compact = e.on; if (e.on) { drop(); ges = null; start('compact', [e]); } else { if (e.ok || e.to != null) note('do', '', { kind: 'compact' }); S.since = W.t; S.ctx = e.to == null ? null : { ...S.ctx, pct: e.to }; call('room', 'stack', S.ctx?.pct ?? null, { tidy: true });      // 没说压到多少，就先空着，等下一次量到
       } },
-    ask(e) { S.ask = { ...e, at: W.t }; freeze(); }, askBack(e) { const a = S.ask; if (a?.id === e.id && a.sent) { a.sent = false; still = ''; } },      // askBack：你交的答案没送到，这道题还得再答
+    ask(e) { S.ask = { ...e, at: W.t }; stall(); freeze(); }, askBack(e) { const a = S.ask; if (a?.id === e.id && a.sent) { a.sent = false; still = ''; } },      // askBack：你交的答案没送到，这道题还得再答
     askEnd(e) {
-      if (mute && quiz && e.id === quiz.a.id) quiz.end = e; const a = S.ask; if (!a || (e.id && a.id && e.id !== a.id)) return; const any = Object.keys(e.answers ?? {}).length > 0; if (any && !a.open && e.by === 'client' && !m.ui?.pending) sayUI(zh`你在客户端答了`, Object.values(e.answers ?? {}).map(x => String(x).replace(/[。；;，,\s]+$/, '')).join(zh`；`).replace(/,\s*/g, zh`、`), { safe: false, level: 'done' }); const got = e.answers ?? {}, known = a.questions.some(x => x.question in got); S.ask = null; note('do', a.questions[0]?.question, { kind: 'ask', lot: a.lot, ord: a.ord, list: a.questions.map((x, i) => ({ h: x.header, q: x.question, a: String(got[x.question] ?? (known ? '' : Object.values(got)[i]) ?? '') })) });      // 客户端里提问是她那边的一张卡，题和你的答案都在上面，不是一个气泡
+      if (mute && quiz && e.id === quiz.a.id) quiz.end = e; const a = S.ask; if (!a || (e.id && a.id && e.id !== a.id)) return; const any = Object.keys(e.answers ?? {}).length > 0; if (any && !a.open && e.by === 'client' && !m.ui?.pending) sayUI(zh`你在客户端答了`, Object.values(e.answers ?? {}).map(x => String(x).replace(/[。；;，,\s]+$/, '')).join(zh`；`).replace(/,\s*/g, zh`、`), { safe: false, level: 'done' }); const got = e.answers ?? {}, known = a.questions.some(x => x.question in got); S.ask = null; unstall(); note('do', a.questions[0]?.question, { kind: 'ask', lot: a.lot, ord: a.ord, list: a.questions.map((x, i) => ({ h: x.header, q: x.question, a: String(got[x.question] ?? (known ? '' : Object.values(got)[i]) ?? '') })) });      // 客户端里提问是她那边的一张卡，题和你的答案都在上面，不是一个气泡
       call('label', 'clearBig'); call('ui', 'wait', null); noAsk({ by: e.by, answers: e.answers });
       S.model = 'request'; S.since = W.t; still = ''; if (any) gesture('accept', { small: true }, 0.7);
     },
-    permit(e) { S.permit = { ...e, at: W.t }; freeze(); }, permitEnd(e) { S.permit = null; call('label', 'clearBig'); call('ui', 'wait', null); if (e.ok === false) for (const t of S.tools.values()) t.off = true; S.model = S.tools.size ? 'tool' : 'request'; S.since = W.t; still = ''; if (e.ok != null) gesture(e.ok ? 'allow' : 'deny', {}, 1.1); },      // 批了：大屏当场从停下的地方接着来，她收好条子再上手
-    plan(e) { S.plan = { ...e, at: W.t }; freeze(); }, planEnd(e) { if (S.plan) note('do', '', { kind: 'plan', lot: e.lot, ord: e.ord, end: e.ok ? '' : 'no' }); S.plan = null; call('label', 'clearBig'); call('ui', 'wait', null); S.model = 'request'; S.since = W.t; still = ''; if (e.ok) gesture('accept', { small: true }, 0.7); },
+    permit(e) { S.permit = { ...e, at: W.t }; stall(); freeze(); }, permitEnd(e) { S.permit = null; unstall(e.late); call('label', 'clearBig'); call('ui', 'wait', null); if (!e.by) { if (e.ok === false) for (const t of S.tools.values()) t.off = true; S.model = S.tools.size ? 'tool' : 'request'; S.since = W.t; } still = ''; if (e.ok != null) gesture(e.ok ? 'allow' : 'deny', {}, 1.1); },      // 批了：大屏当场从停下的地方接着来，她收好条子再上手。小助手要的批准（by）不关她的事，她自己在干什么不动：在想就还在想，等的时候做完了就是做完了
+    plan(e) { S.plan = { ...e, at: W.t }; stall(); freeze(); }, planEnd(e) { if (S.plan) note('do', '', { kind: 'plan', lot: e.lot, ord: e.ord, end: e.ok ? '' : 'no' }); S.plan = null; unstall(); call('label', 'clearBig'); call('ui', 'wait', null); S.model = 'request'; S.since = W.t; still = ''; if (e.ok) gesture('accept', { small: true }, 0.7); },
     stop(e) {
       for (const t of S.tools.values()) if (t.kind !== 'agent') did({ ...t, ok: false, cut: !t.off });      // 手上没做完的那几件：停在哪就写到哪
       const last = log()[log().length - 1], told1 = last?.who === 'do' && /^(stop|deny)$/.test(last.end); freeze(); hush(); S.model = 'idle'; S.tools.clear(); S.ask = S.permit = S.plan = null; S.stop = { ...e, at: W.t }; const user = e.why === 'interrupt', out = e.why === 'limit';   // 小助手停没停，等它们各自的消息，这里不替它们停
@@ -464,5 +470,5 @@ export async function init() {
     if (chat) { const id = S.session.id ?? ''; l.set(id, [...(l.get(id) ?? []), m.ui?.writing.trim()]); } return [...l].map(([id, x]) => [id, x.filter(Boolean).join('\n')]).filter(x => x[1]);
   };
 
-  return { push, reset, join, update, words, keep: text => drafts.set(S.session.id ?? '', text), giveBack, inherit, unsent, openGoods, showAsk, talkTo, status, review, atHand, get S() { return S; }, get state() { return mine(); }, get unread() { return unread(); }, get now() { return cur?.kind ?? (still || ges?.name || ''); }, get it() { return cur?.it ?? null; }, get playing() { return !!cur || !!ges || come.length > 0; } };      // playing：手上这件还没演完
+  return { push, reset, join, update, words, keep: text => drafts.set(S.session.id ?? '', text), giveBack, inherit, unsent, openGoods, showAsk, talkTo, status, review, atHand, pace, get going() { return going() ? [...S.tools.keys(), S.model === 'think', S.holdAt != null, W.t - S.free > LULL].join() : ''; }, get S() { return S; }, get state() { return mine(); }, get unread() { return unread(); }, get now() { return cur?.kind ?? (still || ges?.name || ''); }, get it() { return cur?.it ?? null; }, get playing() { return !!cur || !!ges || come.length > 0; } };      // playing：手上这件还没演完
 }

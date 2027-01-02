@@ -35,7 +35,7 @@ export const POSE = {
   PUSH: { at: 'edge', p: [.17, .04, .02], d: [-.15, -.1, 1], n: [0, -1, .1], e: [1, -.3, -.6] },
   KB: { at: 'keys', p: [.085, .078, -.08], d: [-.22, -.12, 1], n: [-.1, -1, 0], e: [1, -.75, -.3] }, KBup: { at: 'keys', p: [.095, .085, -.095], d: [-.15, .1, 1], n: [-.1, -1, .1], e: [1, -.75, -.3] },
   ENT: { at: 'keys', p: [.09, .12, -.07], d: [-.05, .3, 1], n: [0, -1, .2], e: [1, -.6, -.3] }, ENTd: { at: 'keys', p: [.105, .064, -.06], d: [-.05, -.2, 1], n: [0, -1, 0], e: [1, -.6, -.3] },
-  PHD: { at: 'phone', p: [.012, .055, -.075], d: [-.05, -.3, 1], n: [-.1, -1, 0], e: [1, -.6, -.3] },
+  PHD: { at: 'phone', p: [.075, .05, -.06], d: [-.5, -.08, .8], n: [-.75, .2, -.45], e: [1, -.6, -.3] },      /* 侧着掌、从外侧伸过去：等下要把手垫到手机底下，路上就先转一半，不在跟前一下子翻过来 */
   CUPD: { at: 'cup', p: [.072, .045, -.075], d: [-.05, .02, 1], n: [-1, .05, 0] }, SQ: { at: 'stack', p: [.15, .06, -.1], d: [-.1, .1, 1], n: [-1, 0, 0] },
   DOC: { at: 'doc', p: [.17, .042, -.12], d: [-.25, -.08, 1], n: [0, -1, 0] }, DOCa: { at: 'doc', p: [.17, .06, -.05], d: [-.35, -.15, 1], n: [-.3, -1, 0] }, DOCb: { at: 'doc', p: [-.02, .13, -.06], d: [-.8, .1, .8], n: [-.6, -.5, .2] },
   CHIN: { at: 'head', p: [.072, -.035, .087], d: [-.5, .8, -.4], n: [-.45, -.5, -.6], e: [.6, -.4, 1], elbow: .045 }, PEN: { at: 'edge', p: [.17, .2, .02], d: [-.45, .5, .74], n: [-.5, -.8, .1], e: [1, -.9, 0], elbow: .055 },
@@ -44,18 +44,18 @@ export const POSE = {
   H4c: { w: [.03, 1.108, .2], d: [-1, -.1, 0], n: [0, -.3, -1], e: [1, -.9, -.2] }, H12c: { w: [.045, 1.1, .142], d: [-1, .25, .05], n: [0, -.02, -1], e: [.9, -1, -.15] }, POINT: { u: [.2, -.22, 1], f: [.05, .22, 1], n: [-.55, -1, .1] }, CELL: { w: [.12, 1.17, .315], d: [-.12, .85, .5], n: [-.1, .6, -1], e: [.8, -1, 0] },
   UP: { u: [.72, .5, .22], f: [-.42, 1, .04], d: [-.75, .6, .05], n: [.35, .9, -.1] }, SWIPEu: { w: [.2, 1.31, .34], d: [-.2, .8, .7], n: [-.4, -.35, 1] },
   TAKE: { u: [.05, .02, 1], f: [-.12, .36, 1], d: [-.1, .2, 1], n: [-.5, .85, 0] }, LAY: { at: 'stack', p: [.075, .05, -.13], d: [-.3, -.15, 1], n: [-.25, 1, .1] },
-  SWIPE: { w: [.2, 1.25, .35], d: [-.2, .55, .9], n: [-.4, -.35, 1] }, SWIPE2: { w: [.03, 1.23, .39], d: [-.6, .45, .8], n: [-.2, -.3, 1] }, REACH: { u: [-.1, -.12, 1], f: [-.22, .1, 1], d: [-.85, .15, .6], n: [0, .1, 1] }, SMOOTH: { w: [.2, 1.02, .16], d: [-.2, -.35, 1], n: [-.4, -1, 0] },
+  SWIPE: { w: [.2, 1.25, .35], d: [-.2, .55, .9], n: [-.4, -.35, 1] }, SWIPE2: { w: [.1, 1.23, .39], d: [-.6, .45, .8], n: [-.2, -.3, 1] }, REACH: { u: [-.1, -.12, 1], f: [-.22, .1, 1], d: [-.85, .15, .6], n: [0, .1, 1] }, SMOOTH: { w: [.2, 1.02, .16], d: [-.2, -.35, 1], n: [-.4, -1, 0] },
   // 站着、坐着都用
   H3: { w: [.004, 1.072, .176], d: [-1, .04, -.1], n: [0, .55, -.83], e: [1, -.5, .2] }, H4: { w: [.075, .93, .2], d: [-.92, -.45, 0], n: [-.05, -.1, -1], e: [.6, -1, -.5], still: 1 }, H4r: { w: [.045, .925, .231], d: [-.904, -.381, -.193], n: [.175, .0815, -.98], e: [.6, -1, -.5], still: 1 },      /* 站着两手叠在身前：胳膊垂下来，手搭在裙子前面。H4r 是照 H4 和 PAIRS.front 算出来的，改一个要一起改 */
-  H5: { w: [.08, 1.15, .27], d: [-.4, .3, .85], n: [-1, .1, -.3] }, H5s: { w: [.084, 1.319, .1], d: [-.45, .5, .5], n: [-1, .1, -.3] }, H5r: { w: [.08, 1.15, .27], d: [-.4, .3, .85], n: [-1, .1, -.3], e: [.1, -1, .08] }, H5sr: { w: [.084, 1.319, .1], d: [-.45, .5, .5], n: [-1, .1, -.3], e: [.1, -1, .08] },      /* 右手另写一份：肘往下垂。从前肘架到肩膀那么高往外撑，正对玩家的是小臂没花纹的背面，像一截纸筒 */
+  H5: { w: [.08, 1.15, .27], d: [-.4, .3, .85], n: [-1, .1, -.3] }, H5s: { w: [.084, 1.319, .1], d: [-.45, .5, .5], n: [-1, .1, -.3], e: [.15, -1, .2] }, H5r: { w: [.08, 1.15, .27], d: [-.4, .3, .85], n: [-1, .1, -.3], e: [.1, -1, .08] }, H5sr: { w: [.084, 1.319, .1], d: [-.45, .5, .5], n: [-1, .1, -.3], e: [.15, -1, .2] },      /* 右手另写一份：肘往下垂。从前肘架到肩膀那么高往外撑，正对玩家的是小臂没花纹的背面，像一截纸筒 */
   H6: { w: [.155, 1.02, .235], d: [-.12, .75, .6], n: [-1, .05, -.1] }, H6w: { w: [.232, 1.1, .2], d: [-.05, .75, .6], n: [-.6, .5, .6], e: [.5, -1, -.4] }, H6f: { w: [.25, 1.05, .3], d: [.3, .6, .6], n: [-.6, .5, .6] },
   H7L: { w: [0, 1.045, .145], d: [-1, .05, -.1], n: [0, 0, -1], e: [1, -.7, -.2] }, H7R: { w: [0, 1.085, .19], d: [-1, -.02, -.12], n: [0, -.15, -1], e: [1, -.7, -.2] },
-  H8: { u: [.65, -.62, .5], f: [.55, .5, .7], d: [.55, .45, .7], n: [-.1, .8, .6] }, H10: { u: [.6, -.6, .4], f: [.12, 1, .2], d: [.15, 1, .1], n: [0, 0, 1] }, H10b: { u: [.6, -.6, .4], f: [.55, 1, .2], d: [.7, 1, .1], n: [0, 0, 1] },
+  H8: { u: [.65, -.62, .5], f: [.55, .5, .7], d: [.55, .45, .7], n: [-.1, .8, .6] }, H10: { u: [.6, -.6, .4], f: [.12, 1, .2], d: [.15, 1, .1], n: [0, 0, 1] }, H10b: { u: [.6, -.6, .4], f: [.55, 1, .2], d: [.7, 1, .1], n: [0, 0, 1] }, HI: { w: [.27, 1.325, .2], d: [.1, 1, .12], n: [-.1, -.08, 1], e: [.62, -1, -.12] },      /* HI：挥手，手举到脸旁边，左右摆由 wave 管 */
   H11: { w: [.12, 1.06, .33], d: [-.12, .08, 1], n: [-.3, 1, 0] }, H11o: { w: [.2, 1.1, .3], d: [.1, .2, 1], n: [-.2, 1, .1] },
   // 手贴在自己身上的这几个（上面的 H3 H4c H7 H12c 也是），是照现在这个模型的身子量的：胸前最靠外 .15，束腰 .11，下巴在头骨前面 .075。换了模型要重新摆
   H13: { w: [.075, 1.12, .152], d: [-.76, .62, .03], n: [0, -.02, -1], e: [.9, -1, -.15] },
   H14: { at: 'head', p: [.066, .012, .108], d: [-.5, .84, -.1], n: [-.2, -.1, -.97], e: [.6, -1, .3] }, H15: { at: 'head', p: [.043, -.043, .108], d: [-.32, .86, -.4], n: [-.3, -.4, -.86], e: [.3, -1, .1] },
-  H18: { w: [.2, 1.2, .3], d: [0, .9, .5], n: [0, -.4, 1] },
+  H18: { w: [.215, 1.285, .26], d: [.04, .97, .25], n: [0, -.2, 1] },
   PAT: { w: [.08, 1.18, .4], d: [-.05, .1, 1], n: [0, -1, .1] }, PATd: { w: [.08, 1.12, .42], d: [-.05, -.15, 1], n: [0, -1, 0] }, WALK: { u: [.47, -1, .06], f: [.40, -1, .36] }, PRESS: { w: [.3, .985, .09], d: [.08, -.85, .55], n: [-.85, -.45, -.3], e: [.9, -1, -.5] },
 };
 // 站着时没有台面和扶手可搭，坐着时手不能垂到大腿里：同一个名字换成合适的样子
@@ -66,17 +66,19 @@ const SEATED = { H4: 'LAP', H6: 'BOARD', H6f: 'BOARDf', H6w: 'PLAN', H11: 'GIVE'
 const STEP = 1 / 90;
 class Spring {
   constructor(x = 0) { this.x = x; this.v = 0; }
-  to(target, w, z, dt) { for (let left = dt; left > 1e-5; left -= STEP) { const h = Math.min(left, STEP); this.v += (w * w * (target - this.x) - 2 * z * w * this.v) * h; this.x += this.v * h; } return this.x; }
+  // most、top：起步最猛、最快到多少（弧度）。头有分量，不是一下子就转到最快的
+  to(target, w, z, dt, most = 1e9, top = 1e9) { for (let left = dt; left > 1e-5; left -= STEP) { const h = Math.min(left, STEP); this.v = clamp(this.v + clamp(w * w * (target - this.x) - 2 * z * w * this.v, -most, most) * h, -top, top); this.x += this.v * h; } return this.x; }
 }
+const mj = k => k * k * k * (10 - 15 * k + 6 * k * k);            // 人的手、头都是这么走的：慢慢起、慢慢停，中间最快
 const _dq = Q(), _iq = Q(), _ax = v3();
 class QSpring {                                                // 旋转也走弹簧：中途改主意不会跳，停下时有一点回弹
   constructor() { this.q = Q(); this.v = v3(); }
-  to(target, w, z, dt) {
+  to(target, w, z, dt, top = 1e9) {                            // top：最快转多少（弧度每秒）。半路上目标自己又挪了，手也不会一下子窜过去
     for (let left = dt; left > 1e-5; left -= STEP) {
       const h = Math.min(left, STEP);
       _dq.copy(target).multiply(_iq.copy(this.q).invert()); if (_dq.w < 0) _dq.set(-_dq.x, -_dq.y, -_dq.z, -_dq.w);
       const s = Math.hypot(_dq.x, _dq.y, _dq.z), a = s > 1e-6 ? 2 * Math.atan2(s, _dq.w) / s : 2;
-      this.v.addScaledVector(_ax.set(_dq.x, _dq.y, _dq.z), a * w * w * h).multiplyScalar(Math.max(0, 1 - 2 * z * w * h));
+      this.v.addScaledVector(_ax.set(_dq.x, _dq.y, _dq.z), a * w * w * h).multiplyScalar(Math.max(0, 1 - 2 * z * w * h)).clampLength(0, top);
       const m = this.v.length() * h; if (m > 1e-7) this.q.premultiply(_dq.setFromAxisAngle(_ax.copy(this.v).normalize(), m)).normalize();
     }
     return this.q;
@@ -167,30 +169,41 @@ export async function init() {
   let mode = 'sit', K = 1;                                       // sit 坐着 | rise 正站起来 | stand 站着、走着 | down 正坐下。K：坐下几成
   const ch = { x: 0, z: 0, ry: 0 }, pos = v3(), sat = () => mode === 'sit' && !(moving && !moving.seat);
   const S = { name: 'idle', at: 0, o: {}, pre: {}, v: -1, vAt: 0, vEnd: 0, res: null, keyEnd: 0, ph: '', tok: 0, nudge: -9, had: false, back: 0 };
-  const T = {}; const clear = () => Object.assign(T, { L: 'ARM', R: 'ARM', look: null, hp: 3, hy: 0, hr: 0, cp: 0, cy: 0, cr: 0, hx: 0, nod: 0, shake: 0, smile: 0, sad: 0, relax: 0, shut: 0, prop: null, prop2: null, flat: 0, grip: 'mid', grip2: 'L', face: 'home', fast: 1, lag: .15, calm: 1, toe: 0, gap: .2, dL: null, dR: null, wristL: 0, wristR: 0, turn: 120, keep: false, twirl: 0, show: mode === 'sit' ? .62 : .87 }); clear();
+  const T = {}; const clear = () => Object.assign(T, { L: 'ARM', R: 'ARM', look: null, hp: 3, hy: 0, hr: 0, cp: 0, cy: 0, cr: 0, hx: 0, nod: 0, shake: 0, smile: 0, sad: 0, relax: 0, shut: 0, prop: null, prop2: null, flat: 0, grip: 'mid', grip2: 'L', face: 'home', fast: 1, lag: .15, calm: 1, toe: 0, gap: .2, dL: null, dR: null, wristL: 0, wristR: 0, tiltL: 0, tiltR: 0, turn: 120, keep: false, twirl: 0, tip: 0, show: mode === 'sit' ? .62 : .87 }); clear();
   const bump = (x, a, d) => x > a && x < a + d ? Math.sin((x - a) / d * Math.PI) ** 2 : 0;       // 一下点头之类的脉冲
   const over = (x, a, c, r = .45) => smooth(a, a + r, x) * smooth(c, c - r, x);                    // a 到 c 之间是 1，两头缓进缓出
   const both = p => { T.L = T.R = p; };
   const sway = (x, amp = .008, per = 7) => { T.hx = amp * Math.sin(x / per * TAU); T.cr = -T.hx * 90; T.hy += 2.5 * Math.sin(x * .41); T.hr += 1.5 * Math.sin(x * .3 + 1); };
-  const waveOnce = x => { if (x > 120 && x < 121.7) { T.L = (x - 120) % .56 < .28 ? 'H10' : 'H10b'; } };                 // 举了两分钟没人理：腾一只手招一下，只招这一次
+  // 挥手：手先举到脸旁边，再左右摆，手腕带着指尖晚一点到，一下比一下小。x 从举手那一刻算
+  const wave = (s, x) => { T[s] = 'HI'; const y = x - .42, a = smooth(0, .12, y) * (1 - .5 * smooth(.5, 1.1, y)) * smooth(1.42, 1.16, y), p = y / .52 * TAU; if (y > 0) { T['d' + s] = [.036 * a * Math.sin(p), -.006 * a * Math.sin(p) ** 2, 0]; T['tilt' + s] = 24 * a * Math.sin(p - .6); } };
+  const waveOnce = x => { if (x > 120 && x < 121.9) wave('L', x - 120); };                 // 举了两分钟没人理：腾一只手招一下，只招这一次
   const other = h => (h === 'L' ? 'R' : 'L');
 
-  // 端杯：先转过去伸手拿，放下时也送回碟子上。left 是这一套还剩几秒
+  // 还没够着：这个动作的时间停在这儿等，不往下演。等了三秒还不行就不等了
+  const stall = dt => { if (G.ph || S.held === W.t || (S.stuck += dt) > 3) return; S.held = W.t; S.at += dt; S.vAt += dt; S.vEnd += dt; };      // 一帧只停一次，homing 里也会停
+  const stowing = () => Object.values(props).some(p => !p.at && p.drop == null && (p.k > 0 || p.g > .05));      // 手还在往台面底下放东西。这时候去拿茶杯、手机，手会从石板里穿上来：先等它放好
+  // 端杯：眼睛先看过去，身子转到了再伸手，握稳了才端起来；放回碟子上照样倒着来一遍。left 是这一套还剩几秒，hold 只端着不喝
   function cup(x, left = 99, hold = false) {
     if (!sat()) { sway(x); return; }
-    const y = S.had ? x + 2 : x, back = left < 1.5; T.prop = y > .12 && !back ? 'cup' : null; T.gap = .22; T.cp = 2;
-    if (y < 1.15 || back) { T[cupHand] = back ? 'EDGE' : 'CUPD'; T[other(cupHand)] = 'EDGE1'; T.grip = cupHand; T.fast = 1.2; if (sat()) { T.face = cupYaw + (cupHand === 'L' ? -.22 : .22); T.gap = .15; T.cp = 9; T.hy = cupHand === 'L' ? 14 : -14; T.hp = 20; } return; }
-    const z = y % 12, sip = !hold && y > 3 && z > 3.2 && z < 5.4 && left > 2.6; both(sip ? 'H5s' : 'H5'); T.hp = sip ? 5 : 4; T.cp = sip ? -2 : 1; T.gap = .26; if (sip) T.shut = .55 * smooth(3.5, 3.9, z) * smooth(5.4, 5, z); T.relax = .3; T.smile = .12; sway(x, .006, 8); if (left < 2.3 && sat()) { T.face = cupYaw + (cupHand === 'L' ? -.22 : .22); T.gap = .17; T.cp = 7; T.hy = cupHand === 'L' ? 12 : -12; T.hp = 18; }      // 要放下了：身子先转过去，再送手
+    const p = props.cup, h = cupHand, s = h === 'L' ? 1 : -1, up = p ? p.k > .25 : x > 1, back = left < 4.3, one = left < 3.7, put = left < 2.7; if (p) p.easy = true; if (x < .2) S.stuck = 0; if (!up && !back && stowing()) { both('EDGE1'); T.face = cupYaw - .22 * s; T.gap = .15; stall(W.dt); return; }
+    T.prop = x > .3 && !put ? 'cup' : null; if (!up && !back && x > 1) stall(W.dt);
+    if (!up || back) { T.face = cupYaw - .22 * s; T.gap = .15; T.cp = 9; T.hy = 14 * s; T.hp = 20; } else { T.gap = .26; T.cp = 1; T.hp = 4; T.relax = .3; T.smile = .12; sway(x, .006, 8); }
+    if (!up || one) { T.grip = h; T[h] = put ? p?.k > 0 || p?.g > .35 ? 'CUPD' : 'EDGE' : up ? 'H5' : 'CUPD'; T[other(h)] = 'EDGE1'; return; }      // 换成单手以后先端着不动，松手送回去的路由 carry 管
+    const z = x % 12, near = !hold && !back && z > 3.2 && z < 6.3 && left > 5.5; both(near ? 'H5s' : 'H5'); T.fast = .55; if (!near) return;      // 喝：先慢慢送到嘴边，再歪杯子；喝完先把杯子扶正，再放低
+    T.hp = 5; T.cp = -2; T.tip = z > 4 && z < 5.5 ? 1 : 0; T.shut = .55 * smooth(4.1, 4.6, z) * smooth(5.7, 5.3, z);
   }
   // 敲键盘：强度由外面给；没有就按"敲一阵、停一下"的固定节奏
   const keys = { next: 0, side: 1, l: 0, r: 0, jL: [0, 0, 0], jR: [0, 0, 0], tap: { L: [9, 9, 9, 9], R: [9, 9, 9, 9], on: { L: 0, R: 0 }, near: {}, c: v3(), n: v3() }, f: 0, up: false };      // tap：食指到小指，每根离它自己敲下去那一刻过了多久
-  // 半路被叫去干别的，手里的茶杯、手机还没放回去：身子先朝着那边，把东西放稳了再转走。朝着玩家说话的时候不管，那边先回头
-  const homing = dt => { if (!sat()) return; for (const n in props) { const p = props[n]; if (!p.at && p.g > .25 && T.prop !== n) T.gap = Math.max(T.gap, .25); } if (T.face === 'front' || T.face === 'hold') return; for (const [n, ry, s, gap, cp] of [['phone', spotRy('phone'), phoneHand, .115, 13], ['cup', cupYaw, cupHand, .16, 8]]) { const p = props[n]; if (p && T.prop !== n && (p.k > 0 || p.g > .55)) { T.face = ry + (n === 'cup' ? s === 'L' ? -.22 : .22 : s === 'L' ? .04 : -.04); T.gap = gap; T.cp = cp; T.L = T.R = 'EDGE'; if ((S.name === 'type' || S.name === 'run') && tailAt < 0 && W.t - S.at < .3) { S.at += dt; S.vAt += dt; S.vEnd += dt; } return; } } };      // 刚叫她敲键盘：等手空出来再从头敲，不然键盘先响
+  // 半路被叫去干别的，手里的茶杯、手机还没放回去：身子先朝着那边，把东西放稳了再转走。你来说话也一样：头先抬起来看你，手上这样放下，身子再转过去
+  const homing = dt => { if (mode !== 'sit') return; for (const n in props) { const p = props[n]; if (!p.at && p.g > .25 && T.prop !== n) T.gap = Math.max(T.gap, .25); } if (T.face === 'hold') return; for (const [n, ry, s, gap, cp] of [['phone', spotRy('phone'), phoneHand, .115, 13], ['cup', cupYaw, cupHand, .16, 8]]) { const p = props[n]; if (p && !p.easy && T.prop !== n && (p.k > 0 || p.g > .55)) { T.face = ry + (n === 'cup' ? s === 'L' ? -.22 : .22 : s === 'L' ? .04 : -.04); T.gap = gap; T.cp = cp; T.L = T.R = 'EDGE'; T.dL = T.dR = null; if ((S.name === 'type' || S.name === 'run') && tailAt < 0 && W.t - S.at < .3 && S.held !== W.t) { S.at += dt; S.vAt += dt; S.vEnd += dt; } return; } } };      // 刚叫她敲键盘：等手空出来再从头敲，不然键盘先响
   const keyed = dt => { const p = keys.tap; let any = false; for (const s of ['L', 'R']) { const a = arm[s], n = a.key?.at === 'keys' && sat(); p.near[s] = n; any ||= n; p.on[s] = damp(p.on[s], n && T[s] === 'KB' && !(a.go > .05) ? 1 : 0, 14, dt); } if (!any) return null; const ry = spotRy('keys'); spotAt('keys', p.c); p.n.set(-Math.sin(ry) * .06, .9982, -Math.cos(ry) * .06); p.c.y += .0145; p.c.addScaledVector(p.n, .0148); return p; };      // 键帽顶面在哪、朝哪
-  function typing(x, dt, slow = 1) {
+  const onKeys = () => ['L', 'R'].every(s => { const a = arm[s]; return a.key?.at === 'keys' && !a.far && a.gap < .05 && a.r > .8; });      // 两只手真搭到键盘上了
+  // wait：手还没到键盘，这个动作先停在这儿等。从前只数秒，手还在半路上键盘就响了
+  function typing(x, dt, slow = 1, wait = true) {
     const p = S.o.pulse ? clamp(S.o.pulse() || 0) : (x % 3.4 < 2.7 ? .8 : 0); T.gap = .13; T.face = 'work'; if (!sat() || G.ph) return p;
-    if (p > .05 && W.t > keys.next - .07 && x > .4 && !keys.up) { keys.up = true; keys.side = rand() < .82 ? -keys.side : keys.side; const r = rand(); keys.f = r < .36 ? 0 : r < .68 ? 1 : r < .88 ? 2 : 3; keys.tap[keys.side > 0 ? 'L' : 'R'][keys.f] = -.07; }      // 先抬这一根，再落
-    if (p > .05 && W.t > keys.next && x > .45 && keys.up) {
+    const on = onKeys(); if (on) S.typed = true; else { keys.next = W.t + .1; keys.up = false; if (wait && !S.typed) stall(dt); }
+    if (p > .05 && W.t > keys.next - .07 && on && !keys.up) { keys.up = true; keys.side = rand() < .82 ? -keys.side : keys.side; const r = rand(); keys.f = r < .36 ? 0 : r < .68 ? 1 : r < .88 ? 2 : 3; keys.tap[keys.side > 0 ? 'L' : 'R'][keys.f] = -.07; }      // 先抬这一根，再落
+    if (p > .05 && W.t > keys.next && on && keys.up) {
       keys.next = W.t + between(.7, 1.35) / (lerp(3.2, 7, p) * slow); keys.up = false; const l = keys.side > 0; keys[l ? 'l' : 'r'] = between(.75, 1.15);
       if (rand() < .35) { const j = l ? keys.jL : keys.jR; j[0] = between(-.028, .03); j[2] = between(-.02, .02); }
       bus.emit('hero:key', { left: l });
@@ -198,6 +211,7 @@ export async function init() {
     T.dL = [keys.jL[0], keys.l * .0012, keys.jL[2]]; T.dR = [keys.jR[0], keys.r * .0012, keys.jR[2]]; both('KB');
     return p;
   }
+  const laden = () => ['cup', 'phone', 'board', 'slip', 'plan'].some(n => props[n]?.k > 0 || props[n]?.g > .4);      // 手里端着茶、拿着手机、捧着文件夹。这时候派活、回话，放下东西就没工夫再掏纸条了：只招手、只点头。硬掏的话，手还跟着文件夹往下放，纸条没人拿，自己飘起来
   const nudge = () => W.t - S.nudge;
   const crossed = x => { T.L = 'H7L'; T.R = 'H7R'; T.gap = .34; T.cp = -4; T.hp = 5; T.hy = 6 * Math.sin(x * .35); T.hr = 3; T.toe = 1; T.hx = .005; };
   const chin = (x, h = 'R') => { T[h] = 'CHIN'; T[other(h)] = 'EDGE1'; T.gap = .13; T.cp = 17; T.cr = h === 'R' ? -4 : 4; T.hr = h === 'R' ? -9 : 9; T.lag = .05; };    // 单手托腮，肘撑在台面上
@@ -208,16 +222,16 @@ export async function init() {
   function waiting(y) {
     T.face = 'scrW'; T.look = 'screen';
     if (y < 8) { T.L = 'EDGE'; T.R = 'EDGE1'; T.gap = .17; T.cp = 7 - 4 * smooth(1, 3, y); T.hr = 3 * smooth(2, 3, y); }
-    else { const c = Math.floor((y - 8) / 26) % 3, z = (y - 8) % 26, f = T.face; if (c === 0) crossed(z); else if (c === 1) cup(z, 26 - z); else chin(z, 'L'); if (c === 1 && (z < 1.4 || z > 23.7)) return; T.face = f; }
+    else { const c = Math.floor((y - 8) / 26) % 3, z = (y - 8) % 26, f = T.face; if (c === 0) crossed(z); else if (c === 1) cup(z, 26 - z); else chin(z, 'L'); if (c === 1 && (!(props.cup?.k > .3) || z > 21.6)) return; T.face = f; }
     const g = y % 9; T.look = g < 6.4 ? 'screen' : y > 40 && g > 7.6 ? 'crew' : null; if (!T.look) T.hy = 12; T.nod = 4 * bump(y % 13, 5, .4);
   }
   // 等玩家：保持前倾带笑，半分钟后端杯，满两分钟招一次手，只这一次
   function forPlayer(x) {
     T.face = 'front'; T.look = 'player'; T.gap = .15; T.cp = 8; T.smile = .4; T.hr = 5; T.L = 'FOLD'; T.R = 'FOLDR'; T.hx = .006 * Math.sin(x / 7 * TAU); T.cr = -T.hx * 90;
     if (x > 600) { both('BOARD'); T.prop = 'board'; T.look = x % 20 < 14 ? null : 'player'; T.hp = 18; T.cp = 2; }
-    else if (x > 120 && x < 121.4) { T.R = (x - 120) % .5 < .25 ? 'H10' : 'H10b'; }
+    else if (x > 120 && x < 121.9) wave('R', x - 120);
     else if (x > 95 && x < 119) { chin(x); T.face = 'front'; T.look = 'player'; T.smile = .35; }
-    else if (x > 30 && x < 92) { const y = x - 30; cup(y, 62 - y); T.look = y < 1.2 || y > 60.6 ? null : 'player'; T.smile = .4; }
+    else if (x > 30 && x < 92) { const y = x - 30; cup(y, 62 - y); T.look = props.cup?.k > .3 && y < 57.7 ? 'player' : null; T.smile = .4; }
   }
   // 想事情：坐着的几种，轮着来不重样
   const MULL = {
@@ -229,7 +243,7 @@ export async function init() {
     window: [9, 12, (x, _, left) => { const k = left > 1.6; T.face = k ? 'window' : 'work'; T.look = k && x > .5 ? 'window' : null; T.gap = .5; T.turn = 80; T.cp = -3; T.L = 'H3'; T.R = x > 1.3 && k ? 'H15' : 'H4c'; T.hr = 3; T.relax = .2; sway(x, .005, 9); }],
     tap: [6, 9, x => {                                           // 手指轻点台面：三下一停
       T.face = 'work'; T.gap = .16; T.cp = 8; T.L = 'EDGE1'; T.R = 'EDGE'; const z = x % 1.9, a = bump(z, .3, .22) + bump(z, .52, .22) + bump(z, .74, .22); T.wristR = -11 * a; T.dR = [0, .006 * a, 0]; T.hp = 7; T.hy = 9 * Math.sin(x * .7); T.look = x % 5 < 2.4 ? 'screen' : null; T.hr = 3; }],
-    cup: [13, 16, (x, dt, left) => { T.face = 'talk'; cup(x, left, true); if (x > 1.2 && left > 2.3) { T.hp = -7; T.hy = 13; T.hr = 4; if (x > 6 && x < 9.4) both('H5s'); T.shut = .4 * over(x, 7, 9, .3); } }],                    // 端起茶杯停在半空，忘了喝
+    cup: [15, 18, (x, dt, left) => { T.face = 'talk'; cup(x, left, true); if (x > 1.2 && left > 4.3) { T.hp = -7; T.hy = 13; T.hr = 4; if (x > 5.6 && x < 9.4) both('H5s'); T.tip = x > 6.6 && x < 8.5 ? 1 : 0; T.shut = .4 * over(x, 6.8, 8.7, .3); } }],                    // 端起茶杯停在半空，忘了喝
     fold: [6, 9, x => { crossed(x); T.face = 'work'; T.look = x % 6 < 3 ? 'screen' : null; T.hp = 9; }],
   };
   const quietDesk = x => { T.face = 'talk'; T.L = 'EDGE1'; T.R = 'EDGE'; T.gap = .18; T.cp = 4; T.hp = 8; T.hy = 5 * Math.sin(x * .5); };
@@ -244,14 +258,14 @@ export async function init() {
       [20, 28, (x, dt, left) => { T.face = 'talk'; cup(x, left); }],
       [9, 13, x => teamLook(x)],
       [9, 13, x => { T.face = 'talk'; T.gap = .17; T.cp = 6; T.L = 'FOLD'; T.R = 'FOLDR'; T.hy = 10 * Math.sin(x * .45); T.smile = .2; T.relax = .15; T.hr = 3; sway(x, .005, 9); }],
-      [7, 9, (x, dt, left) => ACTS.phone.one(x, dt, left)],
+      [10, 12, (x, dt, left) => ACTS.phone.one(x, dt, left)],
       [8, 11, x => MULL.window[2](x, 0, 9)],
     ] },
     accept: { key: 1.8, rest: 5, one: x => {
       if (S.o.small) { S.keyEnd &&= .7; S.rest = 1.6; T.face = x < .35 ? 'front' : 'work'; T.look = x < .55 ? 'player' : null; T.R = x < .75 ? 'H13' : 'EDGE'; T.L = 'EDGE1'; T.nod = 10 * bump(x, .05, .28); T.smile = .4; T.lag = .05; return; }   // 收到回答：点一下头，手先转回去，头晚一点
-      if (S.o.busy) { typing(x, W.dt); T.look = x < 1 ? 'player' : 'keys'; T.nod = 9 * bump(x, .4, .3); T.smile = .3; return; }     // 正忙时插话：手不停，只点一下头
+      if (S.o.busy) { typing(x, W.dt, 1, false); T.look = x < 1 ? 'player' : 'keys'; T.nod = 9 * bump(x, .4, .3); T.smile = .3; return; }     // 正忙时插话：手不停，只点一下头
       T.face = 'front'; T.look = 'player'; T.gap = .18; T.cp = 5 * smooth(.1, .5, x); T.smile = .6 * smooth(.2, .5, x) * (x < 4 ? 1 : .5); T.nod = 14 * bump(x, .55, .34) + 8 * bump(x, .98, .3);
-      if (S.o.gift) { both(x < 2.2 ? 'GIVE' : 'EDGE1'); T.prop = x < 2.2 ? 'note' : null; if (x > .35 && x < 2.2) offer(x, 1.5, 'player', .3); }
+      if (S.o.gift && !(S.full ??= laden())) { both(x < 2.6 ? 'GIVE' : 'EDGE1'); T.prop = x < 2.6 ? 'note' : null; if (x > .35 && x < 2.6) offer(x, 1.5, 'player', .3); if (x > 1.2 && x < 2.6 && !(props.note.k > .97)) stall(W.dt); }
       else { T.R = x < 2 ? 'H13' : 'FOLDR'; T.L = x < 2 ? 'EDGE1' : 'FOLD'; }
     } },
     think: { first: 0, list: ['chin', 'pen', 'roof', 'tap', 'window', 'cup', 'fold'].map(n => MULL[n]) },
@@ -275,31 +289,31 @@ export async function init() {
       T.face = 'read'; T.look = 'doc'; T.gap = .13; T.cp = 11; T.L = 'DOC'; const z = x % 3.4; T.R = nudge() < .4 ? 'DOCb' : 'DOCa'; T.dR = [lerp(.05, -.09, smooth(.2, 1.5, z)), 0, lerp(.09, .02, z / 3.4)]; T.shake = 3 * Math.sin(x * 1.8); T.hr = 3;           // 摊在台上看：手指跟着行往下走
     }]] },
     type: { list: [
-      [10, 16, (x, dt) => { if (S.o.edit && x < .85) { typing(0, dt); T.R = 'SWIPE'; T.look = 'screen'; T.cp = 7; return; } const lean = smooth(3.5, 5, x), p = typing(x, dt, 1 + .15 * lean); T.cp = 9 + 4 * lean; T.look = 'screen'; if (p < .05) T.hr = 3; T.shake = 3 * Math.sin(x * 1.25); }],
+      [10, 16, (x, dt) => { if (S.o.edit && x < .85) { typing(0, dt, 1, false); T.R = 'SWIPE'; T.look = 'screen'; T.cp = 7; return; } const lean = smooth(3.5, 5, x), p = typing(x, dt, 1 + .15 * lean); T.cp = 9 + 4 * lean; T.look = 'screen'; if (p < .05) T.hr = 3; T.shake = 3 * Math.sin(x * 1.25); }],
       [8, 12, (x, dt) => { T.cp = 12; T.hr = 4; typing(x, dt, 1.15); T.hp = 14; T.hy = 5 - 3 * Math.sin(x * 1.1); T.look = x % 6 < 4.4 ? 'screen' : 'keys'; T.hx = .005; }],
-    ], tail: x => { T.face = 'work'; T.gap = x < .5 ? .13 : .2; both('KB'); if (x < .13) T.R = 'ENT'; else if (x < .26) T.R = 'ENTd'; else if (x > .34) T.R = 'KBup'; T.fast = 1.6; T.lag = 0; T.look = 'screen'; T.cp = x < .4 ? 11 : 3; if (x > .5) { T.smile = .2; T.nod = 6 * bump(x, .6, .3); } } },   // 敲完最后一下：直起身看半秒
+    ], tail: x => { T.face = 'work'; T.gap = x < .5 ? .13 : .2; both('KB'); if (x < .13) T.R = 'ENT'; else if (x < .32) T.R = 'ENTd'; else T.R = 'KBup'; if (x > .25 && !S.ent && (arm.R.gap < .06 || x > .7)) { S.ent = true; bus.emit('hero:key', { left: false, enter: true }); } T.fast = 1.6; T.lag = 0; T.look = 'screen'; T.cp = x < .4 ? 11 : 3; if (x > .5) { T.smile = .2; T.nod = 6 * bump(x, .6, .3); } } },   // 敲完最后一下：直起身看半秒
     run: { one: (x, dt) => {
       const n = S.o.cmd ? clamp(S.o.cmd.length / 40, .5, 1.5) : .8;
       if (x < n) { typing(x + .3, dt, 1.2); T.look = x < .4 ? 'keys' : 'screen'; T.cp = 11; }
-      else if (x < n + .55) { const y = x - n; T.face = 'work'; T.gap = .13; T.L = 'KB'; T.R = y < .13 ? 'ENT' : y < .3 ? 'ENTd' : 'KBup'; T.lag = 0; T.fast = 1.6; T.look = 'screen'; T.cp = 9; if (y > .15 && !S.ent) { S.ent = true; bus.emit('hero:key', { left: false, enter: true }); } }
+      else if (x < n + .55) { const y = x - n; T.face = 'work'; T.gap = .13; T.L = 'KB'; T.R = y < .13 ? 'ENT' : y < .32 ? 'ENTd' : 'KBup'; T.lag = 0; T.fast = 1.6; T.look = 'screen'; T.cp = 9; if (y > .25 && !S.ent) { S.ent = true; bus.emit('hero:key', { left: false, enter: true }); } }
       else waiting(x - n - .55);
     } },
     look: { list: [
       [5, 7, x => {
         T.face = 'scrW'; T.look = 'screen'; T.L = 'EDGE1'; T.R = 'EDGE'; T.gap = .17;
         if (S.o.small) { T.look = x < 1.3 ? 'screen' : null; T.cp = 7 - 6 * smooth(.6, 1, x); T.hy = 10; T.smile = .4 * smooth(.6, 1, x); T.nod = 7 * bump(x, 1.35, .3); T.hr = 3; return; }          // 看一眼结果：直起身，笑一下
-        T.face = 'scrR'; T.cp = 4 + 9 * smooth(.4, .9, x); T.hr = 6; T.nod = 6 * bump(x, 3, .35);
+        T.face = 'scrR'; const near = smooth(.5, 1.2, x); T.gap = .17 - .05 * near; T.cp = 4 + 14 * near; T.hr = 6; T.nod = 6 * bump(x, 3, .35);
       }],
       [5, 7, x => { T.face = 'scrR'; T.look = x % 5 < 3.4 ? 'screen' : null; T.gap = .28; T.cp = -3; T.hr = -5; T.R = 'H15'; T.L = 'H3'; }],
     ] },
-    call: { key: 2, rest: 3.4, one: x => {                       // 派活：转向工位，招手 → 把纸条递出去
-      T.face = 'team'; T.look = 'crew'; T.gap = .16; T.L = T.R = 'EDGE1'; offStack(); const many = (S.o.count ?? 1) >= 3, h = nearHand();
-      if (many) { if (x < 1.7) T[h] = 'H8'; T.cy = lerp(-14, 12, smooth(.3, 1.4, x)); } else if (x < .5) T[h] = 'H10'; else if (x < 2.1) { both('GIVE'); T.prop = x < 1.4 ? 'note' : null; T.cp = 9; if (x < 1.4) offer(x, 1.12, 'crew', 0); }
-      if (x > 1.2) T.smile = .3; T.nod = 7 * bump(x, 2.2, .35); if (x > 1.4 && !S.ent) { S.ent = true; fly(S.o.to ?? crewAt, S.o.count ?? 1); bus.emit('hero:hand', 'call'); }
+    call: { key: 2.1, rest: 3.6, one: x => {                     // 派活：转向工位，一只手招一下，另一只手拿出纸条 → 两手递出去
+      T.face = 'team'; T.look = 'crew'; T.gap = .16; T.L = T.R = 'EDGE1'; offStack(); const many = (S.o.count ?? 1) >= 3, h = S.side ||= nearHand();      // 哪只手招、哪只手拿，开头定一次。身子转着的时候重算，左右会忽然对调
+      if (many) { if (x < 1.7) T[h] = 'H8'; T.cy = lerp(-14, 12, smooth(.3, 1.4, x)); } else if (S.full ??= laden()) { if (x < 1.9) T[h] = 'H10'; } else if (x < 2.05) { const p = props.note, got = p.k > .6; T.prop = x > .08 && x < 1.6 ? 'note' : null; T.grip = got ? 'mid' : other(h); T.cp = 9 * smooth(.3, .9, x); T[other(h)] = 'GIVE'; if (x < .65) T[h] = 'H10'; else if (got || x > 1.1) T[h] = 'GIVE'; if (x > .9 && x < 1.6) offer(x, 1.25, 'crew', 0); if (x > 1.05 && !S.ent && !(p.k > .97)) stall(W.dt); }      // 纸条还没到手里（手上先有别的要放下），就等一等再递
+      if (x > 1.4) T.smile = .3; T.nod = 7 * bump(x, 2.3, .35); if (x > (many ? 1.5 : S.full ? 1.8 : 1.6) && !S.ent) { S.ent = true; fly(S.o.to ?? crewAt, S.o.count ?? 1); bus.emit('hero:hand', 'call'); }
     } },
     receive: { key: 2.1, rest: 3.2, one: x => {                  // 知道有人做完了：转过去看着他过来。人到了才伸手，接纸那一套在 handoff 里
       if (W.mods.clawd?.spots && !S.o.to) {
-        const c = W.mods.clawd.spots.find(s => s.occ)?.occ, bad = S.o.fail || S.o.ok === false, h = nearHand(), y = x - .5; T.face = 'team'; T.look = c ? c.head : 'crew'; T.gap = .17; T.cp = 5; T.L = T.R = 'EDGE1'; offStack(); T.smile = .3; T.turn = 150;
+        const c = W.mods.clawd.spots.find(s => s.occ)?.occ, bad = S.o.fail || S.o.ok === false, h = nearHand(), y = x - .5; T.face = 'team'; T.look = c ? c.head : 'crew'; T.gap = .17; T.cp = 5; T.L = T.R = 'EDGE1'; offStack(); T.smile = .3; T.turn = 135;
         if (bad) { T.cp = 9; T.smile = .2; if (y > 0 && y < 1.2) T[h] = y % .6 < .3 ? 'PAT' : 'PATd'; } else T.nod = 8 * bump(x, .8, .34); return;      // 没做成也不皱眉，隔空拍两下
       }
       const c = giver(), at = S.o.to ?? c, bad = S.o.fail || S.o.ok === false, h = nearHand(); T.look = x < .8 || (x > 1.7 && x < 2.5) ? at : null; T.face = S.o.busy ? 'work' : clampTo(c); T.gap = .13; T.turn = 170; T.L = T.R = 'EDGE1';
@@ -327,8 +341,9 @@ export async function init() {
     plan: { key: 1.4, one: x => { T.face = 'front'; T.look = 'player'; T.gap = .28; both('PLAN'); T.prop = 'plan'; T.smile = .35; T.nod = 7 * bump(x, .9, .32); T.hx = .005 * Math.sin(x / 8 * TAU); if (x > 40 && x % 20 < 3) { T.look = null; T.hp = 20; } waveOnce(x); } },
     compact: { one: x => {                                       // 转到纸堆前，往中间拢、压扁、对齐
       T.face = 'stack'; T.gap = .1; T.look = 'stack'; if (S.o.done) { T.cp = 12; both('SQ'); T.dL = T.dR = [x > .1 && x % .3 < .15 && x < .75 ? .035 : 0, .02, 0]; T.lag = 0; T.fast = 1.8; T.smile = .3; if (x > 1) { both('EDGE1'); T.cp = 3; T.look = null; T.nod = 7 * bump(x, 1.1, .3); } return; }
-      both('SQ'); if (x < .8) { T.dL = T.dR = [.09, .12, 0]; T.cp = 8; } else if (x < 2.1) { T.dL = T.dR = [.03 * smooth(1.6, .8, x), lerp(.2, .03, smooth(.8, 2, x)), 0]; T.cp = 9 + 7 * smooth(.8, 1.7, x); }
-      else { const c = (x - 2.1) % 2, a = .018 * (bump(c, .2, .5) - bump(c, 1.1, .5)); T.dL = [a, .04, 0]; T.dR = [-a, .04, 0]; T.cp = 14; }
+      const low = clamp((stackTop(_g).y - DH) * .6, .038, .2) - .06;      // 手贴在纸堆两侧：纸堆多高，手就多高，不浮在上头
+      both('SQ'); if (x < .8) { T.dL = T.dR = [.09, .12, 0]; T.cp = 8; } else if (x < 2.1) { T.dL = T.dR = [.03 * smooth(1.6, .8, x), lerp(.2, low, smooth(.8, 2, x)), 0]; T.cp = 9 + 7 * smooth(.8, 1.7, x); }
+      else { const c = (x - 2.1) % 2.3, up = bump(c, .1, .75), sq = bump(c, 1.15, .6); T.dL = T.dR = [.03 * up - .022 * sq, low + .075 * up, 0]; T.cp = 15 - 5 * up; }      // 抬起来、按下去，再从两边往中间一拢
     } },
     present: { one: x => {                                       // 交输出内容：一直坐着，往台沿一送 → 看一眼 → 抬头看你
       const p = S.ph; T.smile = .25; if (p === 'stretch') return stretch(x + .1);
@@ -342,7 +357,7 @@ export async function init() {
     } },
     // 小失败（opts.small）：仰一下、凑近看一秒，接着干。大失败：扶额 → 叹一口气 → 坐直，面对玩家
     fail: { key: 1.6, one: x => {
-      if (S.o.small) { S.rest = 2.6; T.look = S.o.at ?? 'screen'; T.face = 'scrW'; T.L = 'EDGE1'; T.R = x < .3 || x > 1.7 ? 'EDGE' : 'H15'; T.gap = .16; T.hp = x < .3 ? -7 : 10; T.cp = x < .3 ? -5 : 5 + 9 * smooth(.45, .75, x); T.sad = .35 * smooth(.05, .15, x) * smooth(.9, .7, x); T.fast = 1.3; return; }
+      if (S.o.small) { S.rest = 2.6; T.look = S.o.at ?? 'screen'; T.face = 'scrW'; T.L = 'EDGE1'; T.R = x < .3 || x > 1.7 ? 'EDGE' : 'H15'; T.gap = x < .35 ? .26 : .13; T.hp = x < .35 ? -13 : 10; T.cp = x < .35 ? -9 : 4 + 14 * smooth(.5, .95, x); T.sad = .35 * smooth(.05, .15, x) * smooth(.9, .7, x); T.fast = 1.3; return; }
       if (x < 1.7) { T.R = 'H14'; T.L = 'EDGE1'; T.gap = .15; T.cp = 12; T.hp = 16; T.keep = true; T.shut = .85 * smooth(.25, .4, x) * smooth(1.6, 1.3, x); T.sad = .4; }
       else if (x < 3.4) { T.face = 'front'; both('ARM'); T.gap = .3; T.cp = -3 - 4 * over(x, 1.7, 3, .4); T.hp = 12; T.shut = .6 * over(x, 2, 2.9, .25); T.sad = .4; }                  // 往后一靠，叹口气
       else { T.face = 'front'; T.L = 'FOLD'; T.R = 'FOLDR'; T.gap = .16; T.look = x % 9 > 6.4 ? 'screen' : 'player'; T.sad = .4 * smooth(6, 3.8, x) + .12; T.cp = 7; T.hr = 4; T.nod = 6 * bump(x, 3.9, .4); T.smile = .12 * smooth(4, 6, x); T.hx = .005 * Math.sin(x); }      // 坐直了，看看屏再看看你：我们接着来
@@ -360,11 +375,14 @@ export async function init() {
       [22, 34, (x, dt, left) => { T.face = 'talk'; cup(x, left); }],
       [9, 12, x => teamLook(x)],
     ] },
-    greet: { key: 1.6, rest: 3.5, one: x => { T.face = 'front'; T.look = 'player'; T.smile = .5; T.hr = 5; T.cp = 4; T.L = 'EDGE1'; T.R = x < 1.7 ? (x < .35 || (x - .35) % .56 < .28 ? 'H10' : 'H10b') : 'EDGE'; } },
-    tea: { rest: 16, one: x => cup(x, 16 - x) },
-    phone: { rest: 8, one: (x, dt, left) => {                    // 手机震了一下：把桌上那部拿起来看，拇指划两下，放回原处
-      if (!sat()) { sway(x); return; } const end = left ?? 8 - x, h = phoneHand; T.face = 'work'; T.gap = .17; T[other(h)] = 'EDGE1'; T.grip = h; const go = x < 1.45 || end < 2.6; T.prop = x > .1 && end > 1.4 ? 'phone' : null; if (go) { T.face = spotRy('phone') + (h === 'R' ? -.04 : .04); T.gap = .115; T.cp = 13; T[other(h)] = 'EDGE'; } if (x < .95 || end < 1.4) { T[h] = end < 1.4 ? 'EDGE' : 'PHD'; T.look = 'phone'; T.fast = 1.2; return; }
-      T[h] = 'CELL'; if (!go) { T.gap = .24; T.cp = 1; } T.look = 'held'; T.hp = 11; T.hy = h === 'L' ? 9 : -9; T.smile = .25 * smooth(2.5, 3.2, x); T[h === 'L' ? 'wristL' : 'wristR'] = 5 * (bump(x, 1.9, .3) + bump(x, 3.4, .3)); T.nod = 5 * bump(x, 4.4, .35); } },
+    greet: { key: 1.6, rest: 3.5, one: x => { T.face = 'front'; T.look = 'player'; T.smile = .5; T.hr = 5; T.cp = 4; T.L = 'EDGE1'; if (x < 1.85) wave('R', x); else T.R = 'EDGE'; } },
+    tea: { rest: 18, one: x => cup(x, 18 - x) },
+    phone: { rest: 10, one: (x, dt, left) => {                   // 手机震了一下：看过去，伸手拿起来，拇指划两下，放回原处
+      if (!sat()) { sway(x); return; } const p = props.phone, h = phoneHand, o = other(h), end = left ?? 10 - x, up = p ? p.k > .3 : x > 1, back = end < 3, put = end < 2.2; if (p) p.easy = true; if (x < .2) S.stuck = 0; if (!up && !back && stowing()) { both('EDGE1'); T.face = 'work'; stall(dt); return; }
+      T.face = 'work'; T.grip = h; T.prop = x > .25 && !put ? 'phone' : null; if (!up && !back && x > 1) stall(dt);      // 还没拿到手，后面的先不演
+      if (!up || back) { T.face = spotRy('phone') + (h === 'R' ? -.04 : .04); T.gap = .115; T.cp = 13; T[o] = 'EDGE'; } else { T.gap = .24; T.cp = 1; T[o] = 'EDGE1'; }
+      if (!up || put) { T[h] = put && !(p?.k > 0) && !(p?.g > .35) ? 'EDGE' : 'PHD'; T.look = 'phone'; return; }
+      T[h] = 'CELL'; T.look = back ? 'phone' : 'held'; T.hp = 11; T.hy = h === 'L' ? 9 : -9; T.smile = .25 * smooth(2.6, 3.3, x); T[h === 'L' ? 'wristL' : 'wristR'] = 5 * (bump(x, 2.3, .3) + bump(x, 3.8, .3)); T.nod = 5 * bump(x, 4.8, .35); } },
     stretch: { key: 2, rest: 2.6, one: x => { if (x < 2) stretch(x); } },
     team: { rest: 18, one: x => teamLook(x) },
     praise: { key: 2.2, rest: 5, one: x => {                     // 被夸：肩膀一缩，手捂胸口笑，晃两下，又坐正
@@ -380,27 +398,33 @@ export async function init() {
   const G = { ph: '', at: 0, s: null, c: null, n: 0, i: 0, h: 'L', r: 0 }, took = new WeakMap(), BUSY = new Set(['ask', 'permit', 'allow', 'deny', 'plan', 'halt', 'present', 'fail', 'sum', 'sleep', 'wake', 'offline', 'greet', 'accept', 'compact', 'stretch', 'call', 'pose', 'praise']);
   const offers = (s, t) => { const c = s.occ; if (!c || took.get(c) === c.resultAt) return false; return c.state === 'hand' ? 'taken' in c ? !c.taken : t - c.t0 < .5 : c.state === 'walk' && Math.hypot(c.x - s.x, c.z - s.z) < 1.4; };
   const stackTop = o => { spotAt('stack', o); o.y += .008 + (W.mods.room?.stackTop?.() ?? clamp(W.mods.director?.S?.ctx?.pct ?? 0) * .27); return o; };
+  const reps = ['repA', 'repB'], landing = () => G.ph === 'got' && mode === 'sit' && props[reps[G.i]].in < 1;      // landing：纸正飞过来。先接到手里，再去管别的，不然纸会停在半空不见了
   function handoff(t, dt) {
-    const q = W.mods.clawd?.spots; if (!q) return; const reps = ['repA', 'repB'], find = () => q.find(s => offers(s, t) && s.occ.state === 'hand') ?? q.find(s => offers(s, t)), to = (ph, s) => { G.ph = ph; G.at = t; if (s) { G.s = s; G.c = s.occ; G.r = 0; } };
-    if (!sat() || moving || BUSY.has(S.name)) { G.ph = ''; G.n = 0; return; }
+    const q = W.mods.clawd?.spots; if (!q) return; const find = () => q.find(s => offers(s, t) && s.occ.state === 'hand') ?? q.find(s => offers(s, t)), to = (ph, s) => { G.ph = ph; G.at = t; if (s) { G.s = s; G.c = s.occ; G.r = 0; } };
+    if (!landing() && (!sat() || moving || BUSY.has(S.name))) { G.ph = ''; G.n = 0; return; }
     if (!G.ph) { const s = find(); if (!s) return; G.n = 0; to('meet', s); if (props.cup?.k > .3) S.vEnd = t; }
     S.at += dt; S.vAt += dt; S.vEnd += dt; const x = t - G.at, c = G.c, keep = { smile: Math.max(.3, T.smile) };
-    clear(); Object.assign(T, keep, { L: 'EDGE1', R: 'EDGE1', lag: .03, turn: 190, gap: .13, cp: 6, face: clampTo(G.s) }); const cur = reps[G.i], old = reps[1 - G.i];
+    clear(); Object.assign(T, keep, { L: 'EDGE1', R: 'EDGE1', lag: .03, turn: 150, gap: .13, cp: 6, face: clampTo(G.s) }); const cur = reps[G.i], old = reps[1 - G.i];
     if (G.ph === 'meet') {
-      T.look = c.head; if (x < .1) G.h = angDelta(yaw, angTo(G.s)) >= 0 ? 'L' : 'R'; if (G.n) { T.prop = cur; T.grip = other(G.h); T[other(G.h)] = 'BOARD'; }
+      T.look = c.head; if (x < .1 && !G.n) G.h = angDelta(yaw, angTo(G.s)) >= 0 ? 'L' : 'R'; if (G.n) { T.prop = cur; T.grip = other(G.h); if (G.n > 1) { T.prop2 = old; T.grip2 = other(G.h); } T[other(G.h)] = 'BOARD'; }      // 接连来几个：一直用同一只手接，接过来的都攒在另一只手里
       if (G.s.occ !== c || x > 5) { G.n ? to('file') : G.ph = ''; return; }
+      for (const n in props) if (n[0] !== 'r' && (props[n].k > 0 || props[n].g > .4)) { G.at += dt; return; }      // 手里还端着茶、拿着手机、翻着文件夹：先放下（见 homing），再伸手接
       if (c.state !== 'hand' || (!G.r && x < .4)) return; const a = t - c.t0; G.r ||= a > .2 ? t : 0; if (!G.r) return; T[G.h] = 'TAKE'; T.cp = 17; T.gap = .1;
       if (t - G.r > .45 || (!('taken' in c) && a > 1)) {
-        G.i = 1 - G.i; G.n++; const p = props[reps[G.i]]; p.from.copy(c.head); p.from.y += .13; p.k = 1; p.in = p.g = p.flat = 0; p.side = G.h; p.m = 0; p.grip = G.h; p.drop = null; c.taken = t; took.set(c, c.resultAt); bus.emit('hero:hand', 'take'); to('got');
+        G.i = 1 - G.i; G.n++; const p = props[reps[G.i]];
+        // 从小助手手里那张纸的正中接过来，换了别的小助手也不用重新调；没记下位置的，按头顶往上 13 厘米估
+        if (c.reportCenter) p.from.copy(c.reportCenter);
+        else { p.from.copy(c.head); p.from.y += .13; }
+        p.k = 1; p.in = p.g = p.flat = 0; p.side = G.h; p.m = 0; p.grip = G.h; p.drop = null; c.taken = t; took.set(c, c.resultAt); bus.emit('hero:hand', 'take'); to('got');
       }
     } else if (G.ph === 'got') {
-      T.prop = cur; if (G.n > 1) { T.prop2 = old; T.grip2 = other(G.h); } if (x < .4) { T.grip = G.h; T[G.h] = 'TAKE'; T.cp = 15 - 12 * x; T.look = c.head; if (G.n > 1) T[other(G.h)] = 'BOARD'; return; }
-      both('BOARD'); T.gap = .17; if (x < 1.15) { T.look = 'held'; T.hp = 12; T.shake = 3 * Math.sin(x * 9); } else { T.look = c.head; T.nod = 10 * bump(x, 1.2, .34); T.smile = .5; }       // 看一眼，再抬头朝他点一下
-      const s = x > .9 ? find() : null; if (s) to('meet', s); else if (x > 1.65) to('file');
+      T.prop = cur; if (G.n > 1) { T.prop2 = old; T.grip2 = other(G.h); } if (x < .62) { T.grip = G.h; T[G.h] = 'TAKE'; T.cp = 15 - 8 * x; T.look = x < .3 ? c.head : 'held'; if (G.n > 1) T[other(G.h)] = 'BOARD'; return; }
+      both('BOARD'); T.gap = .17; if (x < 1.45) { T.look = 'held'; T.hp = 12; T.shake = 3 * Math.sin(x * 9); } else { T.look = c.head; T.nod = 10 * bump(x, 1.5, .34); T.smile = .5; }       // 看一眼，再抬头朝他点一下
+      const s = x > 1.15 ? find() : null; if (s) to('meet', s); else if (x > 1.95) to('file');
     } else {
       // 纸堆高的时候：先在跟前把纸举过堆顶再往前放，放完先抽回来再落手，两头都不从纸里穿。
       // 再高就到她脸前了，举纸会挡脸：坐开一点，手停在胸前往上一送，纸自己滑上堆顶
-      T.face = 'stack'; T.look = 'stack'; T.flat = x > .3 ? .9 : 0; T.turn = 170; const h = stackTop(_g).y - DH, tall = h > .15, k = clamp((h - .06) / .14), a = .35 + .3 * k, out = a + .95, end = out + .35 * k, lift = 1 - smooth(a, a + .4, x), down = x > (tall ? .85 : a + .65);
+      T.face = 'stack'; T.look = 'stack'; T.flat = x > .3 ? .9 : 0; T.turn = 145; const h = stackTop(_g).y - DH, tall = h > .15, k = clamp((h - .06) / .14), a = .35 + .3 * k, out = a + .95, end = out + .35 * k, lift = 1 - smooth(a, a + .4, x), down = x > (tall ? .85 : a + .65);
       T.cp = 3 + (tall ? 3 : 9) * smooth(a - .05, a + .45, x); if (tall) { const s = bump(x, .85, .5); T.gap = .27; T.L = T.R = x < 1.25 ? 'BOARD' : 'EDGE1'; T.dL = T.dR = x < 1.25 ? [0, .06 * s - .04, .05 * s] : [.02, 0, -.055]; T.hp = 4; }
       else if (x > a && x < out) { T.L = T.R = 'LAY'; T.gap = .1; T.dL = T.dR = [0, h + k * (.02 + .08 * lift), -.1 * k * lift]; }
       else if (x < end) { both('BOARD'); T.gap = lerp(.1, .24, k); T.dL = T.dR = [0, h + .06 * k, -.12 * k]; }
@@ -415,11 +439,11 @@ export async function init() {
   let tailAt = -1;
   function act(name, o = {}) {
     const said = name; if (!ACTS[name]) name = 'idle'; if (name === 'wait' && !o.from) name = 'quiet';
-    if (name === 'type' && o.end) { tailAt = W.t; keys.next = W.t + .3; bus.emit('hero:key', { left: false, enter: true }); return wait(.8); }
+    if (name === 'type' && o.end) { tailAt = W.t; keys.next = W.t + .3; S.ent = false; return wait(.8); }
     const same = S.name === name && (['call', 'receive'].includes(name) ? W.t - S.at < ACTS[name].key : !ACTS[name].key && name !== 'present' && !o.restart && !!o.done === !!S.o.done);      // 接连派几个、接连几个做完：同一下手势接着做，不从头来
     if (same) { Object.assign(S.o, o); S.nudge = W.t; return Promise.resolve(true); }                  // 已经在演：只更新参数，读文件时顺手翻一页
     S.res?.(false); S.tok++; tailAt = -1; S.back = 0;
-    Object.assign(S, { name, at: W.t, o: { ...o }, pre: { L: T.L, R: T.R, hp: T.hp, hy: T.hy, cp: T.cp, gap: T.gap, look: T.look, prop: T.prop, grip: T.grip }, v: -1, vEnd: 0, ph: '', ent: false, up: false, rest: ACTS[name].rest ?? Infinity, keyEnd: ACTS[name].key ?? 0, had: props.cup ? props.cup.k > .5 : false });
+    Object.assign(S, { name, at: W.t, o: { ...o }, pre: { L: T.L, R: T.R, hp: T.hp, hy: T.hy, cp: T.cp, gap: T.gap, look: T.look, prop: T.prop, grip: T.grip }, v: -1, vEnd: 0, ph: '', stuck: 0, ent: false, up: false, typed: false, side: '', held: -1, full: null, rest: ACTS[name].rest ?? Infinity, keyEnd: ACTS[name].key ?? 0, had: props.cup ? props.cup.k > .5 : false });
     if (name === 'permit' && props.slip.tex.last?.[0] !== (o.text ?? '')) props.slip.tex.paint(o.text ?? '');
     api.state = said; holdYaw = faceTo;
     if (!sat() && !moving?.seat) {                                // 需要玩家的事：走到一半也先停下看着你，过一会儿回到座位上等
@@ -488,15 +512,17 @@ export async function init() {
   }
   const spin = (want, rate, w, dt) => { const t = yawV.x + clamp(angDelta(yawV.x, want), -rate / w * 1.7, rate / w * 1.7); yaw = yawV.to(t, w, .84, dt); };
   const hang = () => { const d = dir(ch.ry, HZ); pos.x = ch.x + d.x; pos.z = ch.z + d.z; pos.y = F0; };            // 人跟着椅子
+  // 手里还有东西：先放下再站起来，不然人走了，茶杯、牌子在半空自己飞回去
+  const full = () => { for (const n in props) { const p = props[n]; if (p.drop == null && (p.k > 0 || p.g > .4)) return true; } return false; };
   function travel(dt) {
     let want = faceYaw();
     if (mode === 'sit') {
-      if (moving && !moving.seat) { mode = 'rise'; Object.assign(step, { t: 0, x: ch.x, z: ch.z, k: moving.sp > 1.25 ? 1.25 : 1, side: 0 }); park = null; }
+      if (moving && !moving.seat && !(full() && (moving.wait = (moving.wait ?? 0) + dt) < 3)) { mode = 'rise'; Object.assign(step, { t: 0, x: ch.x, z: ch.z, k: moving.sp > 1.25 ? 1.25 : 1, side: 0 }); park = null; }
       else {
         // 身子先转，椅子再跟着滑过去。两手要搁台面上、茶杯又正好在跟前：椅子往旁边挪一点，不去压杯子
         let dodge = 0; if (T.L === 'FOLD' || T.R === 'FOLDR') { const c = cupR * Math.sin(angDelta(want, cupYaw)), g = angDelta(T.face === 'front' ? inSeat(angTo(W.camera.position)) : want, cupYaw); if (Math.abs(g) > .07) cupSide = Math.sign(g); if (c * cupSide < .215) dodge = Math.asin(clamp((c - cupSide * .215) / sR.x, -.5, .5)); }
         spin(want, deg(T.turn), 7, dt); orbit += angDelta(orbit, yaw + dodge) * (1 - Math.exp(-dt * 5));
-        const off = Math.abs(angDelta(yaw, want)); sR.to(r0 - T.gap - Math.min(.15, off * .25), 5, .95, dt); const c = dir(orbit, sR.x); putChair(hub.x + c.x, hub.z + c.z, yaw); hang(); K = 1; if (moving && off < .08) arrive();
+        const off = Math.abs(angDelta(yaw, want)); sR.to(r0 - T.gap - Math.min(.15, off * .25), 5, .95, dt); const c = dir(orbit, sR.x); putChair(hub.x + c.x, hub.z + c.z, yaw); hang(); K = 1; if (moving?.seat && off < .08) arrive();
       }
     }
     if (mode === 'rise') {                                         // 手撑台沿 → 椅子往后滑 → 重心送到脚上站起来 → 椅子让到一边
@@ -577,37 +603,46 @@ export async function init() {
 
   // ================= 骨架 =================
   const J = { hy: new Spring(yaw), hp: new Spring(deg(3)), hr: new Spring(), cy: new Spring(), cp: new Spring(), cr: new Spring(), hx: new Spring(), drop: new Spring() }; let lagY = 0, lagP = 0, lagR = 0, aimed = 0, tilt = 0;
-  const arm = {}; for (const [s, k, n] of [['L', 1, 'left'], ['R', -1, 'right']]) arm[s] = { k, n, now: 'ARM', want: 'ARM', at: 0, uq: Q(), lq: Q(), hq: Q(), su: new QSpring(), sl: new QSpring(), sh: new QSpring(), key: '', palm: v3(), wrist: v3(), elbow: v3(), shoulder: v3(), dir: v3(), quat: Q(), U: Q(), F: Q(), H: Q() };
+  const arm = {}; for (const [s, k, n] of [['L', 1, 'left'], ['R', -1, 'right']]) arm[s] = { k, n, now: 'ARM', want: 'ARM', at: 0, uq: Q(), lq: Q(), hq: Q(), su: new QSpring(), sl: new QSpring(), sh: new QSpring(), u0: Q(), l0: Q(), h0: Q(), tu: Q(), tl: Q(), th: Q(), r: 1, dur: .3, was: null, key: '', palm: v3(), wrist: v3(), elbow: v3(), shoulder: v3(), dir: v3(), quat: Q(), U: Q(), F: Q(), H: Q() };
   const q = { hips: Q(), spine: Q(), chest: Q(), upperChest: Q(), neck: Q(), head: Q(), torso: Q(), headW: Q(), leg: {} }, chestP = v3(), headP = v3(), hipsP = v3();
   for (const n of ['left', 'right']) q.leg[n] = [Q(), Q(), Q()];
   const _u = v3(), _f = v3(), _d = v3(), _n = v3(), _e = v3(), _t = v3(), _a = v3(), _b = v3(), _c = v3(), _s = v3(), _q1 = Q(), _q2 = Q(), _q3 = Q(), _q4 = Q(), _m = new THREE.Matrix4(), _eu = new THREE.Euler(0, 0, 0, 'YXZ');
   const nameOf = (n, s) => { const m = mode === 'stand' || K < .3 ? STAND[n] ?? n : SEATED[n] ?? n; return s === 'R' && POSE[m + 'r'] ? m + 'r' : m; }, poseOf = (n, s) => POSE[nameOf(n, s)] ?? POSE.ARM;      // 名字后面带 r 的是右手另有一份的：两边别摆得一模一样
+  const dodge = {};                                              // 搭着的手绕开茶杯，挪的是哪一边：1 往外，-1 往里
   // 手腕钉在世界里的哪一点。返回那样东西的朝向
   function pin(p, k, off, out) {
-    let x = k * (p.p[0] + (off?.[0] ?? 0)), y = p.p[1] + (off?.[1] ?? 0), z = p.p[2] + (off?.[2] ?? 0), ry = yaw; out.set(pos.x, DH, pos.z);
+    let x = k * (p.p[0] + (off?.[0] ?? 0)), y = p.p[1] + (off?.[1] ?? 0), z = p.p[2] + (off?.[2] ?? 0), ry = yaw, turn = 0; out.set(pos.x, DH, pos.z);
     if (p.at === 'chair') { ry = ch.ry; out.set(ch.x, F0 + seatM.arm, ch.z); x += k * seatM.armX; }
     else if (p.at === 'lap') { _s.set(x, y, z).applyQuaternion(q.hips).add(hipsP); x = _s.x; y = _s.y; z = _s.z; out.y = pos.y; }
     else if (p.at === 'edge') {
-      const c = Math.cos(ry), s = Math.sin(ry); if (p.shy && props.cup && !props.cup.k) { const g = x + k * p.d[0] * .07 - (cupAt.x - pos.x) * c + (cupAt.z - pos.z) * s; if (Math.abs(g) < .15 && (cupAt.x - pos.x) * s + (cupAt.z - pos.z) * c > 0) x += (g < 0 ? -.15 : .15) - g; }
-      const dx = pos.x + x * c - hub.x, dz = pos.z - x * s - hub.z, f = dx * s + dz * c; z += Math.sqrt(Math.max(0, f * f - dx * dx - dz * dz + r0 * r0)) - f;     // 台沿是圆弧：算出这个侧移处往前多远碰到它
+      const c = Math.cos(ry), s = Math.sin(ry), lip = x => { const dx = pos.x + x * c - hub.x, dz = pos.z - x * s - hub.z, f = dx * s + dz * c; return Math.sqrt(Math.max(0, f * f - dx * dx - dz * dz + r0 * r0)) - f; };     // 台沿是圆弧：算出这个侧移处往前多远碰到它
+      // 手搁下来的地方，指头前面正好是茶杯：整只手往旁边挪，挪到碰不着为止。从前挪得不够，手就一直抬在杯子上头悬着
+      if (p.shy && props.cup && !props.cup.k) { const cx = (cupAt.x - pos.x) * c - (cupAt.z - pos.z) * s, cz = (cupAt.x - pos.x) * s + (cupAt.z - pos.z) * c, l = Math.hypot(...p.d), near = (x, a) => { const z1 = z + lip(x), fx = (k * p.d[0] * Math.cos(a) + p.d[2] * Math.sin(a)) / l, fz = (p.d[2] * Math.cos(a) - k * p.d[0] * Math.sin(a)) / l; let m = 9; for (let t = 0; t < .17; t += .042) m = Math.min(m, Math.hypot(x + fx * t - cx, z1 + fz * t - cz)); return m; }; if (near(x, 0) >= .155) dodge[k] = 0; else { let o = 9, i = 9; for (let d = .01; d < .28; d += .01) { if (o > 1 && near(x + k * d, k * Math.min(.5, d * 3)) >= .155) o = d; if (i > 1 && d < .2 && near(x - k * d, 0) >= .155) i = d; } const d = dodge[k] = o < i + .06 + .07 * (dodge[k] ?? 0) ? 1 : -1; if (d > 0 && o < 1) { x += k * o; turn = k * Math.min(.5, o * 3); } else if (i < 1) x -= k * i; } }      // 往外挪的时候指头也朝前转一点，手腕不用折。差不多远就往外挪，里头两只手会挤到一起；挪了哪边就认哪边，不在杯子两侧来回换
+      z += lip(x);
     }
     else { spotAt(p.at, out); ry = spotRy(p.at); }
-    const c = Math.cos(ry), s = Math.sin(ry); out.x += x * c + z * s; out.y += y; out.z += z * c - x * s; return ry;
+    const c = Math.cos(ry), s = Math.sin(ry); out.x += x * c + z * s; out.y += y; out.z += z * c - x * s; return ry + turn;
   }
   // 手从腿上伸到台面、从台面收回腿上：先抬过台沿再走，不从石板里穿。改的是这一帧的手腕落点 _t
-  function overEdge(a, shoulder) {
+  function overEdge(a, shoulder, rest) {      // rest：要搭到扶手上。扶手本来就挨着台沿，只管先抬着手退出来，不往里挪
     const now = world(a.wrist, _c), goal = world(_a.copy(_t).applyQuaternion(q.torso).add(shoulder), _b), far = p => Math.hypot(p.x - hub.x, p.z - hub.z), rn = far(now), rg = far(goal); if (rg > r0 + .6) return;
-    if (goal.y > DH + .02 && rg > r0 - .06 && rn < r0 + .05) { const low = clamp((DH + .03 - now.y) / .05); if (!low) return; const f = lerp(1, clamp(rn, r0 - .22, rg) / rg, low); goal.x = hub.x + (goal.x - hub.x) * f; goal.z = hub.z + (goal.z - hub.z) * f; goal.y = lerp(goal.y, Math.max(goal.y, DH + .1), low); }
-    else if (goal.y < DH - .05) {      /* 收回腿上：手指、袖口都退到台沿里侧了再往下放；放下以后离台沿留出一只手的地方。从前只看手腕，离得近了就一直悬在半空 */
-      const lim = r0 - .095; if (rg > lim) { goal.x = hub.x + (goal.x - hub.x) * lim / rg; goal.z = hub.z + (goal.z - hub.z) * lim / rg; }
-      const tip = far(world(_s.copy(a.wrist).addScaledVector(a.dir, .135), _s)), up = smooth(r0 - .04, r0 - .008, Math.max(rn + .045, tip + .01)) * smooth(DH - .09, DH - .02, now.y); if (!up && rg <= lim) return; goal.y = lerp(goal.y, DH + .06, up);
+    if (goal.y > DH + .02 && rg > r0 - .06 && rn < r0 + .05) { const low = clamp((DH + .03 - now.y) / .05); if (!low) return; const f = lerp(1, clamp(rn, r0 - .22, r0 - .13) / rg, low); goal.x = hub.x + (goal.x - hub.x) * f; goal.z = hub.z + (goal.z - hub.z) * f; goal.y = lerp(goal.y, Math.max(goal.y, DH + .1), low); }
+    else if (goal.y < DH + .05 && rg < r0 + .02) {      /* 收回腿上：手指、袖口都退到台沿里侧了再往下放；放下以后离台沿留出一只手的地方。从前只看手腕，离得近了就一直悬在半空 */
+      const lim = rest || goal.y > DH - .05 ? 99 : r0 - .095; if (rg > lim) { goal.x = hub.x + (goal.x - hub.x) * lim / rg; goal.z = hub.z + (goal.z - hub.z) * lim / rg; }
+      const tip = far(world(_s.copy(a.wrist).addScaledVector(a.dir, .135), _s)), up = smooth(r0 - .04, r0 - .008, Math.max(rn + .045, tip + .01)) * smooth(DH - .09, DH - .02, now.y); if (!up && rg <= lim) return; goal.y = lerp(goal.y, DH + .065, up);
     } else return;
     _t.copy(goal).sub(pos).applyAxisAngle(Y, -yaw).sub(shoulder).applyQuaternion(_dq.copy(q.torso).invert());
   }
   // 半路上经过杯子：离杯口近了先抬高，从上面过去，手指不从杯沿里擦过去
   function overCup(a, shoulder) {
-    const at = world(a.palm, _c), w = smooth(.27, .13, Math.hypot(at.x - cupAt.x, at.z - cupAt.z)) * clamp(a.go * 2) * smooth(DH + .24, DH + .13, at.y); if (w <= 0) return;
-    const goal = world(_a.copy(_t).applyQuaternion(q.torso).add(shoulder), _b); goal.y = Math.max(goal.y, lerp(goal.y, DH + .27, w)); _t.copy(goal).sub(pos).applyAxisAngle(Y, -yaw).sub(shoulder).applyQuaternion(_dq.copy(q.torso).invert());
+    const at = world(a.palm, _c), w = smooth(.27, .13, Math.hypot(at.x - cupAt.x, at.z - cupAt.z)) * clamp(a.go * 2) * smooth(DH + .22, DH + .12, at.y); if (w <= 0) return;
+    const goal = world(_a.copy(_t).applyQuaternion(q.torso).add(shoulder), _b), dx = goal.x - at.x, dz = goal.z - at.z, L2 = dx * dx + dz * dz, u = L2 > 1e-5 ? ((cupAt.x - at.x) * dx + (cupAt.z - at.z) * dz) / L2 : 0; if (u < .06 || Math.hypot(at.x + dx * clamp(u) - cupAt.x, at.z + dz * clamp(u) - cupAt.z) > .13) return;      // 是从杯子旁边走开，或者绕得过去的，就不用抬
+    goal.y = Math.max(goal.y, lerp(goal.y, DH + .2, w)); _t.copy(goal).sub(pos).applyAxisAngle(Y, -yaw).sub(shoulder).applyQuaternion(_dq.copy(q.torso).invert());
+  }
+  // 手悬在身前的那些姿势是跟着胸口走的：身子往前一倾，手就沉到台面上去了。到了台面上方，手腕最低停在 6 厘米高
+  function aboveDesk(shoulder) {
+    const goal = world(_a.copy(_t).applyQuaternion(q.torso).add(shoulder), _b), low = (DH + .06 - goal.y) * smooth(r0 - .09, r0 - .02, Math.hypot(goal.x - hub.x, goal.z - hub.z)); if (low <= 0 || goal.y < DH - .14) return;
+    goal.y += low; _t.copy(goal).sub(pos).applyAxisAngle(Y, -yaw).sub(shoulder).applyQuaternion(_dq.copy(q.torso).invert());
   }
   // 手臂解算：胸口坐标里算出上臂、前臂、手三段的局部旋转
   function solve(s, shoulder) {
@@ -616,10 +651,10 @@ export async function init() {
     if (p.w || p.at) {
       if (p.at === 'head') { turn = _q3.copy(q.torso).invert().multiply(q.headW); _t.set(k * p.p[0], p.p[1], p.p[2]).applyQuaternion(q.headW).add(headP).sub(shoulder).applyQuaternion(_q4.copy(q.torso).invert()); }      // 托着脸：手跟着头走
       else if (p.at) { const ry = pin(p, k, off, _t); _t.sub(pos).applyAxisAngle(Y, -yaw).sub(shoulder).applyQuaternion(_q3.copy(q.torso).invert()); turn = p.at === 'lap' ? _q3.multiply(q.hips) : _q3.multiply(_q4.setFromAxisAngle(Y, angDelta(yaw, ry)));            // 钉在桌上：身体前倾时手不跟着沉
-        const far = p.at === 'chair' || p.at === 'edge' ? 0 : smooth(.3, .8, Math.abs(angDelta(yaw, ry))), out = Math.atan2(k * _t.x, _t.z), keep = clamp(out, -.62, 1); if (far && keep !== out) { const h = Math.hypot(_t.x, _t.z), r = Math.min(h, lerp(h, .3, far)), f = lerp(out, keep, far); _t.x = k * Math.sin(f) * r; _t.z = Math.cos(f) * r; } }      // 椅子还没转过去时，手先在身前等着，不横穿胸口去够
+        const far = p.at === 'chair' || p.at === 'edge' ? 0 : smooth(.3, .8, Math.abs(angDelta(yaw, ry))), out = Math.atan2(k * _t.x, _t.z), keep = clamp(out, -.62, .6); a.far = far && keep !== out ? far : 0; if (far && keep !== out) { const h = Math.hypot(_t.x, _t.z), r = Math.min(h, lerp(h, .3, far)), f = lerp(out, keep, far); _t.x = k * Math.sin(f) * r; _t.z = Math.cos(f) * r; const w1 = world(_a.copy(_t).applyQuaternion(q.torso).add(shoulder), _b), y1 = DH + .085; if (w1.y < y1) { w1.y = lerp(w1.y, y1, far); _t.copy(w1).sub(pos).applyAxisAngle(Y, -yaw).sub(shoulder).applyQuaternion(_q4.copy(q.torso).invert()); } } }      // 椅子还没转过去时，手先在身前、台面以上等着，不横穿胸口去够，也不从台沿里穿
       else _t.set(k * (p.w[0] + (off?.[0] ?? 0)), p.w[1] + (off?.[1] ?? 0), p.w[2] + (off?.[2] ?? 0)).sub(_a.copy(A));
-      if (K > .5 && p.at !== 'chair') overEdge(a, shoulder); if (K > .5 && a.go && p.at !== 'cup' && props.cup && !props.cup.k) overCup(a, shoulder);
-      a.go = p.at && K > .5 ? smooth(.07, .22, _s.copy(_t).applyQuaternion(q.torso).add(shoulder).distanceTo(a.wrist)) : 0;                        // 手离要去的地方还有多远
+      if (K > .5 && !p.at) aboveDesk(shoulder); if (K > .5) overEdge(a, shoulder, p.at === 'chair'); if (K > .5 && a.go && p.at !== 'cup' && props.cup && !props.cup.k) overCup(a, shoulder);
+      a.gap = _s.copy(_t).applyQuaternion(q.torso).add(shoulder).distanceTo(a.wrist); a.go = p.at && K > .5 ? smooth(.07, .22, a.gap) : 0;                        // 手离要去的地方还有多远
       const d = clamp(_t.length(), .06, la + lb - .003), c = clamp((la * la + d * d - lb * lb) / (2 * la * d), -1, 1); _t.normalize();
       _e.set(k * (p.e?.[0] ?? .55), p.e?.[1] ?? -1, p.e?.[2] ?? -.3); _e.addScaledVector(_t, -_e.dot(_t)).normalize();
       if (p.elbow && K > .5) { _s.copy(Y).applyQuaternion(_q4.copy(q.torso).invert()); _n.crossVectors(_t, _e); const s0 = la * Math.sqrt(1 - c * c), A = s0 * _e.dot(_s), B = s0 * _n.dot(_s), m = Math.hypot(A, B), D = (p.at === 'chair' ? F0 + seatM.arm : DH) - pos.y + p.elbow - shoulder.y - la * c * _t.dot(_s), f0 = Math.atan2(B, A), f1 = Math.acos(clamp(D / m, -1, 1)), f = Math.abs(f0 - f1) < Math.abs(f0 + f1) ? f0 - f1 : f0 + f1; _e.multiplyScalar(Math.cos(f)).addScaledVector(_n, Math.sin(f)); }      // 肘正好落在台面上
@@ -635,6 +670,20 @@ export async function init() {
       a.lq.multiply(_dq.setFromAxisAngle(X, tw * .5)); a.hq.copy(a.uq).multiply(a.lq).invert().multiply(_q2);
     }
   }
+  // 换姿势：手从原来搁着的地方走过去，慢慢起、慢慢停，走多远就用多久。从前是弹簧直接往新姿势上弹，头一下最快，半米路一秒能到四五米，像闪过去的
+  const hand1 = (a, u, l, out) => out.subVectors(R[a.n + 'Hand'], R[a.n + 'LowerArm']).applyQuaternion(l).add(_s.subVectors(R[a.n + 'LowerArm'], R[a.n + 'UpperArm'])).applyQuaternion(u);      // 上臂、前臂这么转的时候，手腕离肩膀哪里
+  // 手走直线过去。上臂、前臂各转各的话，手在半空画的是弧，会沉到腿上、切进桌沿里。这里把手腕挪回直线上：肘留在原来那一侧，手朝哪不变
+  const _sv = [0, 1, 2, 3, 4, 5].map(() => v3()), _sq = [0, 1, 2].map(() => Q());
+  function straight(a, e) {
+    const A = R[a.n + 'UpperArm'], E = R[a.n + 'LowerArm'], H = R[a.n + 'Hand'], la = A.distanceTo(E), lb = E.distanceTo(H), [el, wr, go, ax, side, to] = _sv, [both, hand, turn] = _sq;
+    both.copy(a.tu).multiply(a.tl); hand.copy(both).multiply(a.th); el.subVectors(E, A).applyQuaternion(a.tu); wr.subVectors(H, E).applyQuaternion(both).add(el); go.copy(a.p0).lerp(hand1(a, a.uq, a.lq, to), e); if (go.distanceTo(wr) < .002) return;
+    const d = clamp(go.length(), .06, la + lb - .002), c = clamp((la * la + d * d - lb * lb) / (2 * la * d), -1, 1); ax.copy(go).normalize(); side.copy(el).addScaledVector(ax, -el.dot(ax)); if (side.lengthSq() < 1e-5) return; side.normalize(); go.copy(ax).multiplyScalar(d); to.copy(ax).multiplyScalar(la * c).addScaledVector(side, la * Math.sqrt(1 - c * c));
+    a.tu.premultiply(turn.setFromUnitVectors(ax.copy(el).normalize(), side.copy(to).normalize())); both.premultiply(turn.setFromUnitVectors(wr.sub(el).normalize(), go.sub(to).normalize())); a.tl.copy(a.tu).invert().multiply(both); a.th.copy(both).invert().multiply(hand);
+  }
+  function glideTo(a, dt) {
+    if (a.key !== a.was) { const d = a.was ? hand1(a, a.su.q, a.sl.q, _a).distanceTo(hand1(a, a.uq, a.lq, _b)) : 0; a.was = a.key; a.u0.copy(a.su.q); a.l0.copy(a.sl.q); a.h0.copy(a.sh.q); hand1(a, a.su.q, a.sl.q, a.p0 ??= v3()); a.dur = clamp(.04 + d / .92 + .08 * smooth(.06, .24, d), .1, 1.05); a.r = d > .03 ? 0 : 1; }
+    if (a.r < 1) a.r = Math.min(1, a.r + dt * Math.max(.4, T.fast) / a.dur); const e = mj(a.r ** .86); a.tu.copy(a.u0).slerp(a.uq, e); a.tl.copy(a.l0).slerp(a.lq, e); a.th.copy(a.h0).slerp(a.hq, e); if (e < 1) straight(a, e);      // 另放一份：有几个姿势不是每帧重算的，不能把它原来的目标改掉
+  }
   function body(t, dt) {
     for (const s of ['L', 'R']) { const a = arm[s]; if (T[s] !== a.want) { a.want = T[s]; a.at = t + T.lag; } if (t >= a.at) a.now = a.want; }
     // 看的目标 → 头管一大半，胸口补一点；头按世界方向追，身体转的时候眼睛还钉在目标上
@@ -644,7 +693,7 @@ export async function init() {
       hp = clamp(-Math.atan2(tgt.y - _eye.y, Math.hypot(dx, dz)), -.26, .42); if (T.look === 'held') hp = Math.min(hp, deg(T.hp || 9)); } else hy += deg(T.shake);      // 看手里的东西：头只低一点，剩下的靠眼睛往下看
     const held = arm.L.key?.at === 'head' || arm.R.key?.at === 'head', rel = clamp(angDelta(yaw, hy), held ? -.36 : -1, held ? .36 : 1); hy = J.hy.x + angDelta(J.hy.x, yaw + rel);
     if (Math.abs(angDelta(aimed, hy)) > .3 && blinkT > 1.1) { aimed = hy; blinkAt = Math.min(blinkAt, t + .03); }                        // 没有眼珠：转头时眨一下，盖住目光的跳变；一路转过去只眨一次
-    J.hy.to(hy, 14 * slow, .72, dt); J.hp.to(hp, 13 * slow, .8, dt); J.hr.to(deg(T.hr), 9, .85, dt);
+    J.hy.to(hy, 11.5 * slow, .88, dt, 42 * slow, 4.3 * slow); J.hp.to(hp, 11 * slow, .88, dt, 26 * slow, 2.9 * slow); J.hr.to(deg(T.hr), 7.5, .9, dt, 12);
     const lag = 1 - Math.exp(-dt / .08); if (!T.chestWait) lagY += (clamp(rel * .4 + deg(T.cy), -.45, .45) - lagY) * lag; T.chestWait = false; lagP += (deg(T.cp) - lagP) * lag; lagR += (deg(T.cr) - lagR) * lag;
     const br = Math.sin(t / 3.6 * TAU) * T.calm, cy = J.cy.to(lagY, 10 * slow, .78, dt), cp = J.cp.to(lagP, lerp(10, 7.5, K) * slow, .85, dt) + deg(.6) * br, cr = J.cr.to(lagR, 8, .9, dt), hx = J.hx.to(T.hx, 3.2, 1, dt);
     const idleY = deg(.9) * (Math.sin(t * .53) + Math.sin(t * .31 + 2)) * T.calm, idleP = deg(.6) * Math.sin(t * .43 + 1) * T.calm;
@@ -659,10 +708,10 @@ export async function init() {
     const link = (from, to) => _a.subVectors(R[to], R[from]).applyQuaternion(q.torso); q.torso.copy(q.hips); chestP.copy(hipsP).add(link('hips', 'spine')); q.torso.multiply(q.spine); chestP.add(link('spine', 'chest')); q.torso.multiply(q.chest); chestP.add(link('chest', 'upperChest')); q.torso.multiply(q.upperChest);
     headP.copy(chestP).add(link('upperChest', 'neck')); q.headW.copy(q.torso).multiply(q.neck); headP.add(_a.subVectors(R.head, R.neck).applyQuaternion(q.headW)); q.headW.multiply(q.head);
     for (const s of ['L', 'R']) {
-      const a = arm[s], sh = a.shoulder.copy(chestP).add(link('upperChest', a.n + 'UpperArm')); solve(s, sh);
-      const w = (a.key.at ? 15 : 12.5) * T.fast * (walking ? .8 : 1); a.su.to(a.uq, w, .82, dt); a.sl.to(a.lq, w * 1.08, .8, dt); a.sh.to(a.hq, w * 1.15, .78, dt);
-      a.hold = (a.key.at === 'chair' || a.key.at === 'edge' || a.key.at === 'head' || a.key.at === 'lap') && a.su.q.angleTo(a.uq) < .07 ? Math.min(1, (a.hold ?? 0) + dt * 3) : 0; if (a.hold) { const g = 1 - Math.exp(-dt * 60 * a.hold); a.su.q.slerp(a.uq, g); a.sl.q.slerp(a.lq, g); a.sh.q.slerp(a.hq, g); } a.calm = damp(a.calm ?? 0, a.key.at || a.key.still ? 1 : 0, 6, dt);      // 搁稳了就钉住：呼吸只动身子，搭着扶手、按在桌上的手不跟着上下浮
-      const wr = deg(s === 'L' ? T.wristL : T.wristR), swing = armSwing * a.k; a.U.copy(a.su.q); if (swing) a.U.premultiply(_dq.setFromAxisAngle(X, swing)); a.F.copy(a.sl.q); a.H.copy(a.sh.q).multiply(_dq.setFromAxisAngle(Z, -wr * a.k)); { _s.set(a.k, 0, 0).applyQuaternion(a.H); const w0 = Math.acos(clamp(_s.x * a.k, -1, 1)); if (w0 > 1.13) a.H.premultiply(_dq.setFromAxisAngle(_n.set(0, -a.k * _s.z, a.k * _s.y).normalize(), 1.13 + .23 * (1 - Math.exp((1.13 - w0) / .23)) - w0)); }      /* 手腕最多弯到 78 度：换动作时小臂先到、手后到，中间会对折 */
+      const a = arm[s], sh = a.shoulder.copy(chestP).add(link('upperChest', a.n + 'UpperArm')); solve(s, sh); glideTo(a, dt);
+      const w = (a.key.at ? 15 : 12.5) * Math.max(1, T.fast) * (walking ? .8 : 1); const top = 5 * Math.max(1, T.fast); a.su.to(a.tu, w, .82, dt, top); a.sl.to(a.tl, w * 1.08, .8, dt, top * 1.5); a.sh.to(a.th, w * 1.15, .78, dt);
+      a.hold = a.r >= 1 && (a.key.at === 'chair' || a.key.at === 'edge' || a.key.at === 'head' || a.key.at === 'lap') && a.su.q.angleTo(a.uq) < .07 && a.sl.q.angleTo(a.lq) < .12 ? Math.min(1, (a.hold ?? 0) + dt * 3) : 0; if (a.hold) { const g = 1 - Math.exp(-dt * 60 * a.hold); a.su.q.slerp(a.uq, g); a.sl.q.slerp(a.lq, g); a.sh.q.slerp(a.hq, g); } a.calm = damp(a.calm ?? 0, a.key.at || a.key.still ? 1 : 0, 6, dt);      // 搁稳了就钉住：呼吸只动身子，搭着扶手、按在桌上的手不跟着上下浮
+      const wr = deg(s === 'L' ? T.wristL : T.wristR), swing = armSwing * a.k; a.U.copy(a.su.q); if (swing) a.U.premultiply(_dq.setFromAxisAngle(X, swing)); a.F.copy(a.sl.q); a.H.copy(a.sh.q).multiply(_dq.setFromAxisAngle(Z, -wr * a.k)); { a.tilt = damp(a.tilt ?? 0, a.now === 'HI' ? s === 'L' ? T.tiltL : T.tiltR : 0, 25, dt); if (Math.abs(a.tilt) > .01) a.H.multiply(_dq.setFromAxisAngle(Y, -deg(a.tilt) * a.k)); } { _s.set(a.k, 0, 0).applyQuaternion(a.H); const w0 = Math.acos(clamp(_s.x * a.k, -1, 1)); if (w0 > 1.13) a.H.premultiply(_dq.setFromAxisAngle(_n.set(0, -a.k * _s.z, a.k * _s.y).normalize(), 1.13 + .23 * (1 - Math.exp((1.13 - w0) / .23)) - w0)); }      /* 手腕最多弯到 78 度：换动作时小臂先到、手后到，中间会对折 */
       _q2.copy(q.torso).multiply(a.U); a.elbow.copy(sh).add(_a.subVectors(R[a.n + 'LowerArm'], R[a.n + 'UpperArm']).applyQuaternion(_q2)); _q2.multiply(a.F); a.wrist.copy(a.elbow).add(_a.subVectors(R[a.n + 'Hand'], R[a.n + 'LowerArm']).applyQuaternion(_q2));
       a.quat.copy(_q2.multiply(a.H)); a.dir.set(a.k, 0, 0).applyQuaternion(a.quat); a.palm.copy(a.wrist).addScaledVector(a.dir, .078);
     }
@@ -697,37 +746,48 @@ export async function init() {
   const _x = v3(), _y = v3(), _w = v3(), _pq = Q(), flying = [];
   const world = (v, out) => out.copy(v).applyAxisAngle(Y, yaw).add(pos);
   // 拿、放都分两步：先是手贴上去（p.g），贴住了东西才跟着手走（p.k）；放回去反过来。[贴上去几秒, 端起来几秒]
-  const PACE = { cup: [.9, .62], phone: [.74, .6], note: [.3, .36], pen: [.32, .36] }, HALF = { slip: .146, plan: .135, board: .1575, repA: .122, repB: .122, note: .045 }, desk = { y: DH, bumps: [] };
+  const PACE = { cup: [1.05, 1.25], phone: [1.1, 1], note: [.42, .5], pen: [.5, .6] }, HALF = { slip: .146, plan: .135, board: .1575, repA: .122, repB: .122, note: .045 }, desk = { y: DH, x: hub.x, z: hub.z, r: r0, bumps: [] };
+  const within = (n, slack = 0) => { const p = props[n], a = arm[T.prop === n && T.grip !== 'mid' ? T.grip : p.side ?? (n === 'cup' ? cupHand : phoneHand)]; return world(a.shoulder, _w).distanceTo(p.at) < R[a.n + 'UpperArm'].distanceTo(R[a.n + 'LowerArm']) + R[a.n + 'LowerArm'].distanceTo(R[a.n + 'Hand']) + .1 + slack; };      // 肩膀离桌上那样东西，是不是一条胳膊加半只手就够得着
+  // 抽屉里的东西：手离它多远，就走多久。从前一律半秒，手远的时候是窜过去的
+  const reachTime = (p, least) => { let d = 0; for (const s of ['L', 'R']) if (p.grip === 'mid' || p.grip === s) d = Math.max(d, (p.way > 0 && rig ? rig.H[arm[s].n + 'Hand'].getWorldPosition(_w) : world(arm[s].wrist, _w)).distanceTo(p.r)); return clamp(1.7 * d, least, 1.05); };      // 去拿：从手现在真在的地方算；松手：算到它接下来要搁的地方
   function pace(n, p, held, dt, wait) {      // wait：要拿的那只手还占着（见 carry）。先赶紧放下（rush），放稳了手再去取，不然牌子没人拿、自己悬在半空
-    if (held || !(p.g > 0)) p.rush = false; const [a, b] = PACE[n] ?? [.32, .54], go = held ? 1 : p.rush ? 2.4 : 1.1; if (wait && held && !(p.k > 0)) return; if (p.in === 1 && !held && p.k) { p.in = undefined; p.g = 1; (p.tl ??= v3()).copy(p.obj.position).sub(pos).applyAxisAngle(Y, -yaw); (p.tq ??= Q()).setFromAxisAngle(Y, -yaw).multiply(p.obj.quaternion); }
+    if (held || !(p.g > 0)) p.rush = false; let [a, b] = PACE[n] ?? [.48, .64]; const go = held ? 1 : p.rush && !(p.k > 0) ? 1.8 : !p.at || p.easy ? 1 : n === 'cup' ? 1.35 : 1.7; if (!p.at && p.r) { const s = held ? 1 : -1; if (!(p.g > 0) || p.way !== s && !(p.k > 0)) { p.way = s; p.span = reachTime(p, a); } a = p.span ?? a; } if (wait && held && !(p.k > 0)) return;      // easy：自己看完、喝完放回去，不急；有别的活来了才放得快
+    if (p.at && rig && mode === 'sit') {      // 桌上那两样：够得着了才伸手、手真贴住了才拿得起来；放回去也等身子转回来。从前只数秒，椅子还没转过来就到点了，东西自己隔空飞进手里
+      if (held && !(p.k > 0)) { if (!within(n)) { p.g = Math.max(0, (p.g ?? 0) - dt * 2.5); return; } if (p.g >= 1 && p.short > .004) return; }
+      if (held || p.k >= 1) p.late = 0; else if (p.k > 0 && p.short > .015 && (p.late = (p.late ?? 0) + dt) < 1.5) return;      // 胳膊伸直了还差一截：先端在这儿，等身子转过来再往下放。等一秒半还是差，就由 claude-chan.js 把东西往手边让一点
+    } if (p.in === 1 && !held && p.k >= .99) { p.in = undefined; p.g = 1; p.cell = p.grip; (p.tl ??= v3()).copy(p.obj.position).sub(pos).applyAxisAngle(Y, -yaw); (p.tq ??= Q()).setFromAxisAngle(Y, -yaw).multiply(p.obj.quaternion); }
     if (p.in === undefined && (p.g > 0 || rig && mode === 'sit' && !(p.k > 0))) { if (held && !(p.g >= 1)) p.g = Math.min(1, (p.g ?? 0) + dt / a); else if (held) p.k = Math.min(1, p.k + dt / b); else if (p.k > 0) p.k = Math.max(0, p.k - dt * go / b); else p.g = Math.max(0, (p.g ?? 0) - dt * go / a); return; }
     p.k = clamp(p.k + (held ? dt / .32 : -dt / .26));
   }
   // 东西原来在哪：桌上那两样就在桌上；别的平放在台面底下的抽屉里，手伸到台沿下面去取，从正面看不见
   function stash(n, p) {
-    p.r ??= v3(); p.rq ??= Q(); if (p.at) { p.r.copy(p.at); p.rq.copy(p.q0); return; } p.lip = n === 'pen' ? .125 : .085; const s = p.grip === 'L' ? 1 : -1, x = p.grip === 'mid' ? 0 : n === 'slip' ? .15 : .2;
+    p.r ??= v3(); p.rq ??= Q(); if (p.at) { p.r.copy(p.at); p.rq.copy(p.q0); return; } p.lip = n === 'pen' ? .125 : .085; if (p.k >= 1 || !(p.k > 0) && !(p.g > 0)) p.cell = p.grip; const s = p.cell === 'L' ? 1 : -1, x = p.cell === 'mid' ? 0 : n === 'slip' ? .15 : .2;      // cell：拿出来、放回去的半路上换了手，它在抽屉里的位置也不跟着变，不然东西会一下子横着跳
     const ry = pin({ at: 'edge', p: [x, -p.lip, .012 + (HALF[n] ?? 0)] }, s, null, p.r); p.rq.setFromAxisAngle(Y, ry); if (n !== 'note' && n !== 'pen') p.rq.multiply(_dq.setFromAxisAngle(X, Math.PI / 2));
   }
-  function bumps() { const L = desk.bumps; L.length = 0; if (props.cup && !props.cup.k) L.push({ x: cupAt.x, z: cupAt.z, r: .05, h: .07 }); if (B.spot) { const m = B.spot('mouse', _w); L.push({ x: m.x, z: m.z, r: .045, h: .03 }); } if (props.phone && !props.phone.k) { const o = props.phone.at; L.push({ x: o.x, z: o.z, r: .05, h: .014 }); } return desk; }
+  function bumps() { const L = desk.bumps; L.length = 0; if (props.cup && !props.cup.k) L.push({ n: 'cup', x: cupAt.x, z: cupAt.z, r: .05, h: .07 }); if (B.spot) { const m = B.spot('mouse', _w); L.push({ x: m.x, z: m.z, r: .045, h: .03 }); } if (props.phone && !props.phone.k) { const o = props.phone.at; L.push({ n: 'phone', x: o.x, z: o.z, r: .05, h: .014 }); } return desk; }
   function carry(dt) {
-    let wait = false; if (rig && mode === 'sit' && T.prop) for (const n in props) { const p = props[n]; if (p.at && p.k > 0 && n !== T.prop && n !== T.prop2 && (T.prop2 || T.grip === 'mid' || T.grip === p.side)) wait = p.rush = true; }      // 举牌子、举计划时，那只手里还有手机、茶杯
+    let wait = false; if (rig && mode === 'sit' && T.prop) for (const n in props) { const p = props[n]; if (p.at && (p.k > 0 || p.g > .4) && n !== T.prop && n !== T.prop2) wait = p.rush = true; }      // 举牌子、举计划时，手里还有手机、茶杯：放下了、手也松开了，才去拿新的。另一只手空着也等：这时候两只手都搭在台沿上（见 homing），东西从台面底下拿出来直接往台沿上搁，会从石板里穿过去
     for (const n in props) {
-      const p = props[n], second = T.prop2 === n, held = T.prop === n || second, o = p.obj;
+      const p = props[n], second = T.prop2 === n, held = T.prop === n || second, o = p.obj, again = held && !p.was && p.k > 0 && p.k < 1; p.was = held;
       if (p.drop != null) {                                       // 报告落到纸堆上：放平，滑一小段，就算归进去了
         const T0 = p.up ? .4 : .24; p.drop += dt; const v = clamp(p.drop / T0), u = p.up ? smooth(.12, 1, v) : ease2(v); o.position.lerpVectors(p.from, stackTop(_x), u); if (p.up) o.position.y = lerp(p.from.y, _x.y, smooth(0, .55, v)) + .05 * Math.sin(v * Math.PI); o.quaternion.slerpQuaternions(p.q0, _pq.setFromEuler(_eu.set(Math.PI / 2, spotRy('stack') + .1, 0)), u); if (p.drop > T0 + .06) { p.drop = null; p.k = 0; o.visible = false; } continue;
       }
+      if (held && !p.at && !(p.g > 0) && !p.k) { p.grip = second ? T.grip2 : T.grip; stash(n, p); }      // 刚要去拿：先定好用哪只手、它在抽屉里哪儿
       pace(n, p, held, dt, wait); p.lit?.(p.k);
       if (p.at) { if (p.k === 0 && !(p.g > 0)) { o.position.copy(p.at); o.quaternion.copy(p.q0); continue; } } else { o.visible = p.k > .01 || p.g > .9; if (p.k <= .01 && !(p.g > 0)) { p.in = undefined; continue; } }      // 茶杯一直在场：不拿就在碟子上
-      const g = held ? second ? T.grip2 : T.grip : p.at && p.side ? p.side : p.grip ?? 'mid'; if (g !== 'mid') p.side = g; p.grip = g; p.m = held && p.k < .1 ? +(g === 'mid') : damp(p.m ?? 0, +(g === 'mid'), n === 'cup' ? 6 : 11, dt); const h = arm[p.side ?? 'R'];
-      _y.addVectors(arm.L.palm, arm.R.palm).multiplyScalar(.5); _x.copy(h.palm).add((n === 'cup' ? _a.set(-h.k * .046, 0, 0) : n === 'board' || n[0] === 'r' ? _a.set(-h.k * .085, 0, -.115 * (h.give = damp(h.give ?? 0, h.now === 'TAKE' ? 1 : 0, 9, dt))) : _a.set(0, 0, 0)).applyQuaternion(q.torso)).lerp(_y, p.m);      // 从一只手换到两只手，中间是滑过去的
+      const g = held ? second ? T.grip2 : T.grip : p.at && p.side ? p.side : p.grip ?? 'mid'; if (g !== 'mid') p.side = g; p.grip = g; p.m = held && p.k < .1 ? +(g === 'mid') : clamp((p.m ?? 0) + (g === 'mid' ? dt : -dt) / (n === 'cup' ? .95 : .5)); const h = arm[p.side ?? 'R'];
+      _y.addVectors(arm.L.palm, arm.R.palm).multiplyScalar(.5); _x.copy(h.palm).add((n === 'cup' ? _a.set(-h.k * .046, 0, 0) : n === 'board' || n[0] === 'r' ? _a.set(-h.k * .085, 0, -.115 * (h.give = damp(h.give ?? 0, h.now === 'TAKE' ? 1 : 0, 9, dt))) : _a.set(0, 0, 0)).applyQuaternion(q.torso)).lerp(_y, smooth(0, 1, p.m));      // 从一只手换到两只手，中间是滑过去的
       _pq.setFromAxisAngle(Y, yaw).multiply(q.torso); if (p.rx) _pq.multiply(_dq.setFromAxisAngle(X, p.rx + (n[0] === 'r' ? p.flat = damp(p.flat ?? 0, T.flat, 7, dt) : 0)));
-      if (n === 'cup') { _pq.setFromAxisAngle(Y, yaw - Math.PI / 2 - .36); p.tip = damp(p.tip ?? 0, T.L === 'H5s' && held && p.m > .8 ? .5 : 0, 7, dt); if (p.tip > .01) _pq.premultiply(_dq.setFromAxisAngle(_a.set(Math.cos(yaw), 0, -Math.sin(yaw)), -p.tip)); }
+      if (n === 'cup') { _pq.setFromAxisAngle(Y, yaw - Math.PI / 2 - .36); p.tip = damp(p.tip ?? 0, T.tip && held && p.m > .8 ? .5 : 0, 4.5, dt); if (p.tip > .01) _pq.premultiply(_dq.setFromAxisAngle(_a.set(Math.cos(yaw), 0, -Math.sin(yaw)), -p.tip)); }
       else if (n === 'pen') { _pq.setFromAxisAngle(Y, yaw).multiply(h.quat).multiply(_dq.setFromAxisAngle(Y, T.twirl)).multiply(_q1.setFromAxisAngle(X, -1.35)); p.spin = T.twirl; }
       const off = n === 'pen' ? _a.copy(h.dir).multiplyScalar(.045).addScaledVector(_b.set(0, -1, 0).applyQuaternion(h.quat), .02) : _a.copy(p.off).applyQuaternion(_q1.copy(q.torso)); _x.add(off); world(_x, _x); const k = smooth(0, 1, p.k);
-      if (p.g > 0) { p.tl ??= v3(); p.tq ??= Q(); p.to ??= v3(); p.toq ??= Q(); _q1.setFromAxisAngle(Y, yaw); if (held) { p.tl.copy(_x).sub(pos).applyQuaternion(_q2.copy(_q1).invert()); p.tq.copy(_q2).multiply(_pq); } p.to.copy(p.tl).applyQuaternion(_q1).add(pos); p.toq.copy(_q1).multiply(p.tq); o.scale.setScalar(1); stash(n, p); continue; }      // 摆在哪由 claude-chan.js 里 carry_ 那段管；松手那一刻手里是什么样就从那儿送回去
+      if (p.g > 0) { p.tl ??= v3(); p.tq ??= Q(); p.to ??= v3(); p.toq ??= Q(); _q1.setFromAxisAngle(Y, yaw); if (held) {
+        if (again) { (p.dl ??= v3()).copy(p.tl); (p.dq ??= Q()).copy(p.tq); p.df = 1; }      // 放到一半又要拿：从它现在的地方接着走，不一下子跳到手边
+        p.tl.copy(_x).sub(pos).applyQuaternion(_q2.copy(_q1).invert()); p.tq.copy(_q2).multiply(_pq); if (p.df > 0) { if (p.df === 1) p.dl.sub(p.tl); p.df = Math.max(0, p.df - dt / .45); const u = smooth(0, 1, p.df); p.tl.addScaledVector(p.dl, u); p.tq.slerp(p.dq, u); }
+      } else p.df = 0; p.to.copy(p.tl).applyQuaternion(_q1).add(pos); p.toq.copy(_q1).multiply(p.tq); o.scale.setScalar(1); stash(n, p); continue; }      // 摆在哪由 claude-chan.js 里 carry_ 那段管；松手那一刻手里是什么样就从那儿送回去
       if (p.at) { o.position.lerpVectors(p.at, _x, k); o.position.y += .05 * Math.sin(k * Math.PI); o.quaternion.slerpQuaternions(p.q0, _pq, k); continue; }
       o.position.copy(_x); o.scale.setScalar(.25 + .75 * k); o.quaternion.copy(_pq);
-      if (p.in !== undefined && p.in < 1) { p.in = Math.min(1, p.in + dt / .42); const u = ease2(p.in); o.position.lerpVectors(p.from, _x, u); o.position.y += .16 * Math.sin(u * Math.PI); o.scale.setScalar(1); }        // 小助手递上来的那张
+      if (p.in !== undefined && p.in < 1) { if (held) p.in = Math.min(1, p.in + dt / .6); const u = ease2(p.in); o.position.lerpVectors(p.from, _x, u); o.position.y += .16 * Math.sin(u * Math.PI); o.scale.setScalar(1); }        // 小助手递上来的那张
     }
     for (let i = flying.length - 1; i >= 0; i--) { const f = flying[i]; f.t += dt; const k = clamp(f.t / .55); f.o.visible = f.t > 0; f.o.position.lerpVectors(f.a, f.b, ease2(k)); f.o.position.y += .5 * Math.sin(k * Math.PI); f.o.rotation.set(Math.sin(k * 9) * .4, f.t * 5, 0); f.o.scale.setScalar(1 - smooth(.85, 1, k)); if (k >= 1) { W.scene.remove(f.o); flying.splice(i, 1); } }
   }
@@ -747,11 +807,11 @@ export async function init() {
     if (moving?.pts?.length) { T.hy = T.hr = T.cy = T.cr = 0; T.lag = 0; T.hx = 0; T.shut = 0; T.wristL = T.wristR = 0; T.nod = T.toe = 0; }
   }
   function update(dt, t) {
-    dt = Math.min(dt, .1); keys.l *= Math.exp(-dt * 16); keys.r *= Math.exp(-dt * 16); for (const s of ['L', 'R']) for (let i = 0; i < 4; i++) keys.tap[s][i] += dt; direct(t, dt); handoff(t, dt); homing(dt); if (S.back && t > S.back) { S.back = 0; go('front', { inner: true }); }
+    dt = Math.min(dt, .1); keys.l *= Math.exp(-dt * 16); keys.r *= Math.exp(-dt * 16); for (const s of ['L', 'R']) for (let i = 0; i < 4; i++) keys.tap[s][i] += dt; for (const n in props) props[n].easy = false; direct(t, dt); handoff(t, dt); if (G.ph) for (const n in props) props[n].easy = false; homing(dt); if (S.back && t > S.back) { S.back = 0; go('front', { inner: true }); }
     const near = Math.hypot(W.camera.position.x - pos.x, W.camera.position.z - pos.z) < (wasNear ? 2.3 : 2);
     if (near && !wasNear && t - glance > 20) glance = t; wasNear = near;                                                                   // 走近了看你一眼：闲就多看会儿带点笑，忙只瞥一下，手不停
     const free = S.name === 'idle' || S.name === 'quiet'; T.gz = null; if (!G.ph && t - glance < (free ? 3.2 : .85) && !busy() && T.look !== 'player' && (free || T.look !== 'held') && S.name !== 'sleep' && S.name !== 'offline') { T.gz = 'player'; if (free) T.smile = .4; } nodding(t);
-    if (mode !== 'sit' || moving?.pts?.length) onTheMove(t); if (mode === 'sit' && moving && !moving.seat) T.prop = null;
+    if (mode !== 'sit' || moving?.pts?.length) onTheMove(t); if (mode === 'sit' && moving && !moving.seat && !landing()) T.prop = null;
     travel(dt); feet(dt); const l = foot.left, r = foot.right, c = Math.cos(yaw), s = Math.sin(yaw), fw = f => (f.p.x - pos.x) * s + (f.p.z - pos.z) * c, stride = mode === 'stand' && speed > .1 ? fw(l) - fw(r) : 0;
     armSwing = damp(armSwing, T.prop ? 0 : .24 * Math.tanh(stride * 2.4), 12, dt); body(t, dt); mood(t, dt); carry(dt);
     root.position.copy(pos); root.rotation.y = yaw; solid.x = pos.x; solid.z = pos.z; hot.pos.set(pos.x, pos.y + lerp(1.2, .95, K), pos.z); shade.forEach((m, i) => { m.material.opacity = shadeA[i] * (1 - K); m.visible = K < .98; });
@@ -760,7 +820,7 @@ export async function init() {
     H.hips.position.set(hipsP.x - R.hips.x, hipsP.y - R.hips.y, hipsP.z - R.hips.z).divideScalar(rig.k).add(rig.hipsLocal);
     for (const k of ['L', 'R']) { const a = arm[k]; H[a.n + 'UpperArm'].quaternion.copy(a.U); H[a.n + 'LowerArm'].quaternion.copy(a.F); H[a.n + 'Hand'].quaternion.copy(a.H); H[a.n + 'Shoulder'].quaternion.setFromAxisAngle(Z, a.k * deg(.9) * Math.sin(t / 3.6 * TAU) * T.calm * (1 - (a.calm ?? 0))); }
     for (const n of ['left', 'right']) { const g = q.leg[n]; H[n + 'UpperLeg'].quaternion.copy(g[0]); H[n + 'LowerLeg'].quaternion.copy(g[1]); H[n + 'Foot'].quaternion.copy(g[2]); }
-    root.updateMatrixWorld(true); rig.frame(dt, { K, pose: { L: nameOf(arm.L.now, 'L'), R: nameOf(arm.R.now, 'R') }, props, desk: bumps(), tap: keyed(dt), far: { L: arm.L.go ?? 0, R: arm.R.go ?? 0 }, gaze: eyesOn, sunDir: KEY, winDir: WIN }); root.updateMatrixWorld(true);
+    root.updateMatrixWorld(true); rig.frame(dt, { K, pose: { L: nameOf(arm.L.now, 'L'), R: nameOf(arm.R.now, 'R') }, props, desk: bumps(), tap: keyed(dt), far: { L: arm.L.go ?? 0, R: arm.R.go ?? 0 }, rest: { left: arm.L.hold ?? 0, right: arm.R.hold ?? 0 }, gaze: eyesOn, sunDir: KEY, winDir: WIN }); root.updateMatrixWorld(true);
   }
   // 占位人形也跟着同一副骨架坐、站、伸手
   function stand() {

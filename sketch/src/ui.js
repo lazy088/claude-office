@@ -11,8 +11,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const pv = s => `<span class="pv">${esc(s)}</span>`;            // 隐私遮挡时会变成实心块的字
 // 打字的框：别让浏览器拿去查拼写、猜下文（Edge 会把字发给微软），打了一半的也别替你存着
 const MINE = 'autocomplete="off" spellcheck="false" writingsuggestions="false"';
-const plain = s => String(s ?? '').replace(/\*\*|`/g, '');
-const IMG = /!\[([^\]\n]{0,500})\]\(([^()\n]{0,1000}(?:\([^()\n]{0,300}\)[^()\n]{0,300}){0,6})\)/g, aloud = s => String(s ?? '').replace(IMG, (_, t) => (t ? zh`［图片：${t}］` : '')).replace(/(?<![\w)\]`])\[([^\]\n]{1,500})\]\([^\s()]{0,1000}(?:\([^()\n]{0,300}\)[^\s()]{0,300}){0,6}\)/g, '$1');      // aloud：念出来的话，图只说名字，链接只留字
+const plain = s => Cl.unhide(Cl.veil(Cl.hide(s).replace(/\*\*|`/g, '')));
+const IMG = /!\[((?:[^\]\[\n]{0,500}\[[^\]\[\n]{0,200}\]){0,20}?[^\]\[\n]{0,500})\]\(([^()\n]{0,1000}(?:\([^()\n]{0,300}\)[^()\n]{0,300}){0,6})\)/g, aloud = s => Cl.unhide(Cl.hide(s).replace(IMG, (_, t) => (t ? zh`［图片：${t}］` : '')).replace(/(?<![\w)\]`])\[(?!\])((?:[^\]\[\n]{0,500}\[[^\]\[\n]{0,200}\]){0,20}?[^\]\[\n]{0,500})\]\([^\s()]{0,1000}(?:\([^()\n]{0,300}\)[^\s()]{0,300}){0,6}\)/g, '$1'), c => '\\' + c);      // aloud：念出来的话，图只说名字，链接只留字。名字里可以有成对的方括号，像 arr[0]；落单的一个不算名字，像 [0, 10)
 const el = (tag, cls = '', html = '') => { const n = document.createElement(tag); n.className = cls; n.innerHTML = html; return n; };
 const pct = v => Math.round(clamp(v, 0, 1) * 100);
 // 照新的样子就地改，不整块换掉：每秒在变的只有几个时间，你正点着的那一行、正看着的地方都不动。带 data-k 的按它认条目：上面插进新的，原来那几条还是原来那几条
@@ -95,21 +95,21 @@ const shortPath = p => String(p ?? '').replace(/\\/g, '/').replace(/^[A-Za-z]:\/
 // ---- 小号 Markdown：先拆出代码，再转义，最后才加标签，原文里的 HTML 永远只是字 ----
 // art：话里插着的图往哪放、上哪取。l 收着这一段里的每张图，at 把写着的路径换成取图的地址，不是这台电脑上的给 null。没给 art 的，图只写名字
 function inline(src, art) {
-  const code = [], urls = [], pics = [];                                       // 代码、网址、图先换成记号，最后才放回去：别的规矩认不到它们里头去
-  let s = esc(String(src).replace(/[\u0001-\u0004]/g, '').replace(/(`+)(.+?)\1/g, (_, q, c) => `\u0001${code.push(c.trim()) - 1}\u0001`)
+  const code = [], urls = [], pics = [], asIs = x => Cl.unhide(x, c => '\\' + c);                                       // 代码、网址、图先换成记号，最后才放回去：别的规矩认不到它们里头去
+  let s = esc(Cl.hide(String(src).replace(/[\u0001-\u0004]/g, '')).replace(/(`{1,20})(.+?)\1/g, (_, q, c) => `\u0001${code.push(asIs(c).trim()) - 1}\u0001`)
     .replace(IMG, (_, t, u) => {                                               // 路径里带一对括号的、有空格的、后面跟着标题的，都认得
-      const raw = x => x.replace(/\u0001(\d+)\u0001/g, (_, i) => code[i]).trim(); let to = raw(u); const q = to.at(-1), i = /["']/.test(q ?? '') ? to.lastIndexOf(q, to.length - 2) : -1; if (i > 0 && /\s/.test(to[i - 1])) to = to.slice(0, i).trim(); to = to.replace(/^<(.*)>$/, '$1'); if (!to) return '';
-      const url = art?.at(to), name = raw(t) || to.split(/[\\/]/).pop(), say = zh`［图片：${name}］`;      // 没写说明的只报文件名：整条路径里有用户名，不上屏幕
+      const raw = x => x.replace(/\u0001(\d+)\u0001/g, (_, i) => code[i]).trim(); let to = raw(asIs(u)); const q = to.at(-1), i = /["']/.test(q ?? '') ? to.lastIndexOf(q, to.length - 2) : -1; if (i > 0 && /\s/.test(to[i - 1])) to = to.slice(0, i).trim(); to = to.replace(/^<(.*)>$/, '$1'); if (!to) return '';
+      const url = art?.at(to), name = raw(Cl.unhide(t)) || to.split(/[\\/]/).pop(), say = zh`［图片：${name}］`;      // 没写说明的只报文件名：整条路径里有用户名，不上屏幕
       pics.push({ say, html: url ? `<button type="button" class="pic art" data-a="pic" data-p="${art.l.push({ name: to, say: name, url }) - 1}" aria-label="${zh`放大看 ${esc(name)}`}"></button>` : /^https?:\/\/[^\s"<>]+$/i.test(to) ? `<a href="${esc(to)}" target="_blank" rel="noopener noreferrer">${esc(say)}</a>` : esc(say) }); return `\u0004${pics.length - 1}\u0004`;      // 网上的图不去取，点了用你平时的浏览器看，和客户端一样
     }));
   const word = t => t.replace(/\u0004(\d+)\u0004/g, (_, i) => esc(pics[i].say));      // 链接的字里套着图的：只留名字
   // 网址里不许夹着记号：记号最后会换成一整段标签，夹在 href 里就把引号撑破了，等于谁的话都能往页面里塞东西
-  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s()\u0001-\u0004]+(?:\([^\s()\u0001-\u0004]*\)[^\s()\u0001-\u0004]*)*)(?:\s+&quot;[^)]*?&quot;)?\)/g, (_, t, u) => `\u0002${urls.push(u) - 1}\u0002${word(t)}\u0003`).replace(/\[([^\]]+)\]\((?!https?:)[^\s()\u0001-\u0004]+(?:\([^()\u0001-\u0004]*\)[^\s()\u0001-\u0004]*)*\)/g, (_, t) => `<b class="fl">${word(t)}</b>`)      // 指着本机文件的链接只留名字：点不开的就别长得像能点
+  s = s.replace(/\[(?!\])((?:[^\]\[]{0,500}\[[^\]\[]{0,200}\]){0,20}?[^\]\[]{0,1000})\]\((https?:\/\/[^\s()\u0001-\u0004]+(?:\([^\s()\u0001-\u0004]*\)[^\s()\u0001-\u0004]*)*)(?:\s+&quot;[^)]*?&quot;)?\)/g, (_, t, u) => `\u0002${urls.push(u) - 1}\u0002${word(t)}\u0003`).replace(/\[(?!\])((?:[^\]\[]{0,500}\[[^\]\[]{0,200}\]){0,20}?[^\]\[]{0,1000})\]\((?!https?:)[^\s()\u0001-\u0004]+(?:\([^()\u0001-\u0004]*\)[^\s()\u0001-\u0004]*)*\)/g, (_, t) => `<b class="fl">${word(t)}</b>`)      // 指着本机文件的链接只留名字：点不开的就别长得像能点
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*\w])\*([^*\s][^*]*)\*(?!\w)/g, '$1<em>$2</em>').replace(/~~(.+?)~~/g, '<s>$1</s>');
-  return s.replace(/\u0002(\d+)\u0002/g, (_, i) => `<a href="${urls[i]}" target="_blank" rel="noopener noreferrer">`).replace(/\u0003/g, '</a>').replace(/\u0001(\d+)\u0001/g, (_, i) => `<code>${esc(code[i])}</code>`).replace(/\u0004(\d+)\u0004/g, (_, i) => pics[i].html);
+  return Cl.unhide(Cl.veil(s).replace(/\u0002(\d+)\u0002/g, (_, i) => `<a href="${urls[i]}" target="_blank" rel="noopener noreferrer">`).replace(/\u0003/g, '</a>').replace(/\u0001(\d+)\u0001/g, (_, i) => `<code>${esc(code[i])}</code>`).replace(/\u0004(\d+)\u0004/g, (_, i) => pics[i].html), esc);
 }
 export function markdown(src, art) {
-  const inl = s => inline(s, art);
+  const inl = s => inline(s, art), turn = s => s.replace(/(?<!\\)((?:\\\\)*)\\$/, '$1');      // turn：行尾那个反斜杠只是说"在这儿换行"，不显示
   const L = String(src ?? '').replace(/\u0001/g, '').replace(/\r\n?/g, '\n').split('\n'), out = [];
   const cells = r => r.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
   const ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/, special = l => /^\s*(```|~~~|#{1,6}\s|>|([-*_])(\s*\2){2,}\s*$)/.test(l) || ITEM.test(l);
@@ -121,7 +121,7 @@ export function markdown(src, art) {
       const diff = /diff/.test(l), row = s => (diff && /^[+-]/.test(s) ? `<span class="${s[0] === '+' ? 'add' : 'del'}">${esc(s)}</span>` : esc(s));      // 改过的文件：加的绿、删的红
       out.push(`<div class="cb"><button type="button" data-a="code">${zh`复制`}</button><pre tabindex="0"><code>${body.map(row).join('\n')}</code></pre></div>`); continue;
     }
-    if (m = /^\s*(#{1,6})\s+(.*?)\s*#*$/.exec(l)) { const n = Math.min(3, m[1].length); out.push(`<h${n}>${inl(m[2])}</h${n}>`); i++; continue; }
+    if (m = /^\s*(#{1,6})\s+(.*)$/.exec(l)) { const n = Math.min(3, m[1].length); out.push(`<h${n}>${inl(m[2].trim().replace(/(^|\s)#+$/, '').trim())}</h${n}>`); i++; continue; }      // 末尾隔着空格的 # 是收尾的记号，紧挨着字的是字，像 C#
     if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { out.push('<hr>'); i++; continue; }
     if (l.includes('|') && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(L[i + 1] ?? '') && L[i + 1].includes('-')) {
       const head = cells(l), rows = []; for (i += 2; i < L.length && L[i].includes('|'); i++) rows.push(cells(L[i]));
@@ -133,12 +133,12 @@ export function markdown(src, art) {
       for (; i < L.length; i++) {
         const q = ITEM.exec(L[i]);
         if (q) { const task = /^\[([ xX])\]\s+/.exec(q[3]); it.push({ d: Math.min(3, q[1].replace(/\t/g, '  ').length >> 1), v: parseInt(q[2]) || 0, c: task && (task[1] === ' ' ? 0 : 1), t: task ? q[3].slice(task[0].length) : q[3] }); }
-        else if (/^\s{2,}\S/.test(L[i])) it.at(-1).t += ' ' + L[i].trim(); else break;
+        else if (/^\s{2,}\S/.test(L[i])) it.at(-1).t = turn(it.at(-1).t) + ' ' + L[i].trim(); else break;
       }
       const tag = num ? 'ol' : 'ul'; out.push(`<${tag}>${it.map(x => `<li style="--d:${x.d}"${num && x.v ? ` value="${x.v}"` : ''}${x.c != null ? ` data-c="${x.c}"` : ''}>${inl(x.t)}</li>`).join('')}</${tag}>`); continue;
     }
     const p = [l]; for (i++; i < L.length && L[i].trim() && !special(L[i]); i++) p.push(L[i]);
-    out.push(`<p>${p.map(inl).join('<br>').replace(/(?:<br>)?(<button type="button" class="pic art"[^>]*><\/button>)(?:<br>)?/g, '$1')}</p>`);      // 图自己占一行，前后不用再换行
+    out.push(`<p>${p.map((s, k) => inl(k < p.length - 1 ? turn(s) : s)).join('<br>').replace(/(?:<br>)?(<button type="button" class="pic art"[^>]*><\/button>)(?:<br>)?/g, '$1')}</p>`);      // 图自己占一行，前后不用再换行
   }
   return out.join('');
 }
@@ -303,7 +303,7 @@ export async function init() {
   const lines = []; let line = null;
   function sub(text, keep) {                                    // keep：她做完那一句，多停一会儿
     if (!text) { lines.length = 0; line = null; show(nSub, false); return; }
-    const t = plain(aloud(text).replace(/```[\s\S]*?(```|$)/g, m => zh` 代码 ${Math.max(1, m.split('\n').length - 2)} 行 `)).trim(); if (!t) return;
+    const t = aloud(text).replace(/```[\s\S]*?(```|$)/g, m => zh` 代码 ${Math.max(1, m.split('\n').length - 2)} 行 `).trim(); if (!plain(t).trim()) return;
     lines.push({ t, keep }); if (lines.length > 2) lines.splice(0, lines.length - 1);
   }
   function runSub() {
@@ -311,7 +311,7 @@ export async function init() {
     if (line && W.t < line.end) return;
     if (!lines.length) { if (line) { line = null; show(nSub, false); } return; }
     const { t, keep } = lines.shift(); nSub.innerHTML = '<b>Claude</b><span class="tx"></span>'; show(nSub, true);
-    const ty = typing(nSub.lastChild, t); line = { end: W.t + ty.total + clamp(t.length / chars(8), keep ? 4.5 : 1.2, 6) };      // 做完那句字少，也得停够，你在别处忙着才看得到
+    const ty = typing(nSub.lastChild, t); line = { end: W.t + ty.total + clamp(plain(t).length / chars(8), keep ? 4.5 : 1.2, 6) };      // 做完那句字少，也得停够，你在别处忙着才看得到
   }
 
   // ---- 逐字：全文先排好版，再一个个显出来，这样不会换行跳动 ----
@@ -522,7 +522,7 @@ export async function init() {
   const deep = r => { const pre = (s, cls = '') => `<pre class="${cls}">${s}</pre>`; return r.cmd ? pre(`<b>${esc(r.cmd)}</b>${r.out ? `\n${esc(r.out)}` : ''}`) : r.diff ? pre(r.diff.split('\n').slice(0, 60).map(s => `<span class="${s[0] === '+' ? 'add' : s[0] === '-' ? 'del' : ''}">${esc(s)}</span>`).join('\n'), 'df') : ''; };      // 再往里点一层：命令和它输出了什么，改了哪几行
   // 一组操作。只有一件的，点开直接看里头；几件的，点开一件一行。正在做的那一组只写眼下这一件，做完了才合起来说
   function opHtml(b, open) {
-    if (b.now) { const { s, sec, wait } = Cl.doing(b.l, b.now); if (wait) return lineOf(`<span class="fd">${esc(s)}<em class="ask">${Cl.END.ask}</em></span>`); return lineOf(`<span class="fd go">${esc(s)}</span>${sec >= 5 ? `<span class="sec">${zh`${Math.floor(sec)} 秒`}</span>` : ''}`); }
+    if (b.now) { const { s, wait } = Cl.doing(b.l, b.now, b.free), t = Cl.clock(W.mods.director.pace().sec); if (wait) return lineOf(`<span class="fd">${esc(s)}<em class="ask">${Cl.END.ask}</em></span>`); return lineOf(`<span class="fd go">${esc(s)}</span>${t && `<span class="sec">${t}</span>`}`); }
     if (b.quiet) { const x = Cl.told(b.l); return lineOf(`<span class="fd">${esc(x.s)}${x.bad ? `<i class="bad">${esc(x.bad)}</i>${x.rest ?? ''}` : ''}${x.more ? ` · ${esc(x.more)}` : ''}</span>`); }
     const f = Cl.fold(b.l, b.rest), l = Cl.items(b.l), one = l.length === 1, more = one ? deep(l[0]) : ' ', k = String(b.k), on = !!more && open.has(k), pic = i => picBtn(b.pics[i], i), n = b.pics.length, ps = !n || (on && !one) ? '' : `<span class="ps">${n > 3 ? `<i>+${n - 3}</i>` : ''}${b.pics.slice(-3).map((p, i) => pic(i + Math.max(0, n - 3))).join('')}</span>`, html = esc(f.s) + tailOf(f);
     const sub = !on ? '' : one ? more : `<ul>${l.map(r => { const d = deep(r), key = 'r' + r.n, o = !!d && open.has(key), h = wordOf(Cl.line(r), true) + tailOf(Cl.line(r)); return `<li>${lineOf(d ? foldBtn(key, o, h) : `<span class="fd">${h}</span>`, r.pic ? `<span class="ps">${pic(b.pics.indexOf(r.pic))}</span>` : '')}${o ? d : ''}</li>`; }).join('')}</ul>`;
@@ -559,7 +559,7 @@ export async function init() {
     nPaper.innerHTML = `<header><b>${zh`回看`}</b>${btn('copyall', ico('copy') + zh`复制全文`, '')}${btn('shut', zh`收起`, 'Esc')}</header><div class="rg"></div><div class="md log" tabindex="0"></div>`;
     paper.log = logView(nPaper.lastChild, rows); show(nPaper, true); modes(); drawLog(paper.log, 'open'); nPaper.lastChild.focus({ preventScroll: true });
   }
-  let clock1 = 0;
+  let clock1 = 0, going1 = '';
   // u：画在哪个框里；open：展开了哪几行；roll：真正在滚的是哪一层；stay：来了新的也不跟着往下走
   const logView = (u, rows, more) => ({ u, rows, open: new Set(), stale: false, roll: () => u, ...more });
   // 你说的话。引的原话（每行开头是">"）单独一小块，写淡一点，最多三行
@@ -569,7 +569,7 @@ export async function init() {
   function drawLog(v, why) {
     const h = v.rows[0], was = v.head; v.head = h; if (h && was && h.n === was.n && (h.who !== was.who || h.text !== was.text)) v.open.clear();      // 重摆以后，头几条要是没了，编号就对不上了：展开的都收起来
     const u = v.u, box = v.roll(), low = why === 'open' || (why !== 'fold' && !v.stay && nearEnd(box)), out = [], now = W.mods.director?.atHand?.(), all = Cl.blocks(v.rows, now ?? []), last = v.rows.findLast(r => r.who === 'you')?.n ?? 0, idle = W.mods.director?.S.model === 'idle'; v.stale = false;
-    const end = all[all.length - 1]; if (now && !now.length && end?.l && !end.quiet) end.now = [];      // 还在干活，两件之间的空当：最底下那一组没收尾，接着写上一件
+    const end = all[all.length - 1]; if (now && !now.length) { const { free, think } = W.mods.director.pace(); if (end?.l && !end.quiet) Object.assign(end, { now: [], free }); else if (think) all.push({ k: 'think', l: [], now: [], free: Infinity }); }      // 还在干活，手上空着：最底下那一组没收尾，写什么看 Cl.doing。前面没有能接的一组，她又真在想，就另起一行"思考中"
     for (const { r, k, ...g } of all) {
       if (g.l) { const b = { cls: 'op', k, ...g, rest: idle || k < last, pics: g.l.filter(x => x.pic).map(x => x.pic) }; b.html = opHtml({ ...b }, v.open); out.push(b); continue; }
       if (Cl.gave(r)) { const html = gaveHtml(r); out.push({ cls: 'cl', k, pics: r.sends.filter(isPic), sends: r.sends, art: r.art_?.l, html }); continue; }
@@ -671,7 +671,7 @@ export async function init() {
   function setList(v) {                                          // 台上那张卡 ⇄ 右边的清单
     goods.list = v; const first = goods.files.findIndex(f => !seen1(f)), i = goods.i < 0 ? Math.max(0, first) : goods.i; goods.i = -1;
     if (v) nGoods.innerHTML = `<i class="bg"></i><header class="pl"><i class="bg"></i><b>${zh`输出内容`}</b><span>${many(goods.files.length)}</span>${btn('shut', size === 's' ? zh`先放着` : zh`回到台上`, 'Esc')}</header>
-      ${goods.recap ? `<p class="rc">${pv(plain(Array.isArray(goods.recap) ? goods.recap.join(EN ? ' ' : '') : goods.recap))}</p>` : ''}
+      ${goods.recap ? `<p class="rc">${pv(plain(aloud(Array.isArray(goods.recap) ? goods.recap.join(EN ? ' ' : '') : goods.recap)))}</p>` : ''}
       <ul>${goods.files.map((f, k) => `<li data-f="${k}"></li>`).join('')}</ul>
       <div class="end"><span>${D.early ? zh`更早写的没记着，去客户端里往上翻` : zh`她写的文档、递给你的文件；改了哪些代码看聊天记录`}</span>${btn('take', goods.files.every(seen1) ? zh`看好了` : zh`全部收下`, 'Enter', 'hot')}</div>`;
     show(nGoods, v); show(nTray, !v); if (v) goods.files.forEach((_, k) => row1(k)); choose(v ? i : Math.min(i, spots() - 1)); modes();
@@ -1086,7 +1086,7 @@ export async function init() {
     get busy() { return busy(); }, get talking() { return rep.on; }, get writing() { return rep.on ? inkBox()?.value ?? rep.text : ''; }, get away() { return paper.on || ov.on || menu.on || goods.on || !!W.overlay; }, get asking() { return cur?.kind === 'ask'; }, get pending() { return !!later; },
     update(dt = 0) {
       for (const ty of typers.values()) { const t = W.t - ty.t0; if (t >= ty.total) { ty.end(); continue; } let n = Math.max(0, ty.n); while (n < ty.s.length && ty.at[n] <= t) n++; ty.draw(n); }
-      const beat = Math.floor(W.t), tick = beat !== clock1 && W.mods.director?.atHand?.(); clock1 = beat;      // 她在干活：最底下那一行一秒看一次
+      const beat = Math.floor(W.t), on = W.mods.director?.going ?? '', tick = on !== going1 || (on && beat !== clock1); clock1 = beat; going1 = on;      // 她在干活：最底下那一行一秒看一次；手上有变化（又叫了一件、跑完了、停下来等你）当场就看
       for (const v of [paper.log, rep.log]) if (v?.stale || (v && tick)) { drawLog(v); if (v === rep.log) repEnd(); }
       if (cur?.A && cur.deaf !== !!W.watch?.deaf) foot(); runSub(); runHint(); runMap(); runPeek(); mind(); runTray(); runGo(); runPop(dt); if (rep.on && (!!rep.o.busy?.() !== rep.busy || (rep.o.note?.() ?? '') !== rep.note || nextNow().k !== rep.nk)) repFoot(); if (rep.on && rep.o.goods && rep.o.goods() !== rep.files) repSide(); W.mods.mouse?.need?.('ui', wants());
       for (const t of [...toasts]) if (!under) { t.seen = (t.seen ?? 0) + dt; if (W.t >= t.end && t.seen >= t.see) drop(t); } else if (t.seen > Math.max(2.5, t.see) && W.t - t.at > 15 && t.end < Infinity) drop(t, true); else t.end += dt;      // 被压着的先等等；已经露过面、又过了一阵的，不再补出来。see：要紧的，窗口被挡着的时候到了点也先不收，至少让你看见这么久

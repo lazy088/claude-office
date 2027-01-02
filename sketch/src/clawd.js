@@ -498,7 +498,7 @@ export async function init() {
     }
     if (close && c.who?.key !== 'newbie') { cube(bodyM, MILK, U * 0.3, BH * 0.2, BD / 2 + 0.004, 0.062, 0.08, 0.006); cube(bodyM, tint, U * 0.3, BH * 0.2 + 0.028, BD / 2 + 0.008, 0.062, 0.024, 0.004); }                    // 工牌
     if (p.prop) p.prop(T[0], T[1]);
-    if (p.paper) { const w = 0.21, h = 0.27; A.addVectors(T[0], T[1]).multiplyScalar(0.5); cube(seatM, MILK, A.x, A.y + h * 0.3, A.z + 0.03, w * 1.25, h * 0.8, 0.007, 0.12); if (close) for (let i = 0; i < 3; i++) cube(seatM, '#8A93B8', -0.02 * (i % 2), A.y + h * (0.5 - i * 0.19), A.z + 0.038, w * (i % 2 ? 0.7 : 0.9), 0.016, 0.004, 0.12); }
+    if (p.paper) { const w = 0.21, h = 0.27; A.addVectors(T[0], T[1]).multiplyScalar(0.5); cube(seatM, MILK, A.x, A.y + h * 0.3, A.z + 0.03, w * 1.25, h * 0.8, 0.007, 0.12); if (close) for (let i = 0; i < 3; i++) cube(seatM, '#8A93B8', -0.02 * (i % 2), A.y + h * (0.5 - i * 0.19), A.z + 0.038, w * (i % 2 ? 0.7 : 0.9), 0.016, 0.004, 0.12); (c.reportCenter ??= new THREE.Vector3()).set(A.x, A.y + h * 0.3, A.z + 0.03).applyMatrix4(seatM); }      // reportCenter：手里这张纸的正中在哪，总管从这儿接过去
     c.head.set(p.x, p.y + p.lift + (y0 + BH) * p.sy + 0.02, p.z).addScaledVector(V.set(Math.sin(p.yaw), 0, Math.cos(p.yaw)), v.fwd + v.lean * BH);
   }
 

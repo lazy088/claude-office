@@ -14,7 +14,7 @@ const BUSY = new Set(['task', 'wait', 'think', 'say', 'askEnd', 'permitEnd', 'pl
 const nap = ms => new Promise(r => setTimeout(r, ms)), clip = (s, n) => { const a = [...String(s).replace(/\s+/g, ' ').trim()]; return a.length > n ? a.slice(0, n - 1).join('') + '…' : a.join(''); };
 
 export function liver({ dir, ui, swap, panel }) {
-  const rooms = new Map(), marks = new Map();                                  // 每个会话一间：rows 是收到过的每一笔，tr 是它的翻译，state 是忙是闲（rest 是主线的，crew 是还在跑的小助手）。marks：断开了的那些，你看过哪些输出内容，连回来接着用
+  const rooms = new Map(), marks = new Map();                                  // 每个会话一间：rows 是收到过的每一笔，tr 是它的翻译，state 是忙是闲（rest 是主线的，crew 是还在跑的小助手，held 是小助手在等你批准）。marks：断开了的那些，你看过哪些输出内容，连回来接着用
   let here = null, want = null, came = null, on = false, link = true, opened = 0, told = false;      // here：正看着的；want：要去、还在等它重送一份的；came：从哪间过来的
   let at = 0, past = false, base = [0, 0], glance = 0, news = 0;               // at：正说到的这一笔是几点；past：正把之前的事一口气记进来；base：真时间和世界时间在哪一刻对过表；glance：你上一眼是什么时候；news：上一帧到现在来了几笔
   const post = (path, body) => fetch(path, { method: 'POST', body });               // 进门时换来的凭证在 cookie 里，浏览器自己带着
@@ -125,12 +125,13 @@ export function liver({ dir, ui, swap, panel }) {
     route(m, { t: 'history', rows: over ? rows.slice(0, -1) : rows, early: !!r.d.isShort, half }); if (over) m.tr.take({ t: r.t, e: 'turn.complete', d: { reason: 'answer', answer: end.text } });
   }
   // 忙闲：主线停下了、小助手还在跑，也算忙，和导演一个算法
-  const settle = m => { m.state = m.crew.size && (m.rest === 'idle' || m.rest === 'new') ? 'busy' : m.rest; };
+  const settle = m => { m.state = m.held ? 'wait' : m.crew.size && (m.rest === 'idle' || m.rest === 'new') ? 'busy' : m.rest; };
   function route(m, e) {
     if (e.t === 'stop' && m.mine) route(m, { t: 'goods', files: m.mine });      // 刚接上，她那一轮已经停下了：前面写成的也算你看过
     if ((e.t === 'done' || e.t === 'goods') && m === here) saw(m);             // 台上的要换一批了：先记下哪些你看过，才不会又变成新的
     if (!m.first && (e.t === 'task' || e.t === 'history')) m.first = clip(unquote(e.text ?? e.rows?.find(x => x.who === 'you')?.text), chars(18)); if (e.t === 'done' || e.t === 'goods') e = harvest(m, e); if (e.t === 'agent' && e.state && e.state !== 'step') m.crew[e.state === 'spawn' ? 'add' : 'delete'](e.id); const was = m.state, halt = /^(stop|fail|out)$/.test(m.rest) && e.t === 'say';      // halt：已经停了，补来的半句话不算又忙起来
-    if (e.t === 'meter' && e.state === 'ok' && m.rest === 'out') m.rest = 'idle'; m.rest = NEED.has(e.t) ? 'wait' : !halt && (BUSY.has(e.t) || (e.t === 'tool' && e.at === 'start')) ? 'busy' : e.t === 'stop' ? { interrupt: 'stop', limit: 'out' }[e.why] ?? 'fail' : e.t === 'done' ? (!e.seen || e.files.some(f => f.fresh !== false) ? 'new' : 'idle') : m.rest; settle(m);
+    if (e.t === 'meter' && e.state === 'ok' && m.rest === 'out') m.rest = 'idle'; const aid = e.by && /^permit/.test(e.t); if (aid) m.held = e.t === 'permit'; else if (e.t === 'task' || e.t === 'stop') m.held = false;      // 小助手要批准（by），不算她自己有了动静：收了以后，她原来在忙还是做完了，照旧
+    if (!aid) m.rest = NEED.has(e.t) ? 'wait' : !halt && (BUSY.has(e.t) || (e.t === 'tool' && e.at === 'start')) ? 'busy' : e.t === 'stop' ? { interrupt: 'stop', limit: 'out' }[e.why] ?? 'fail' : e.t === 'done' ? (!e.seen || e.files.some(f => f.fresh !== false) ? 'new' : 'idle') : m.rest; settle(m);
     if (m === here) return dir().push(e); if (past || m.state === was) return; names(); if (m.state === 'wait') ui('toast', { title: zh`"${nameOf(m)}"在等你`, text: zh`过去看看，这边不会停`, key: 'G', sec: 8, act: () => go(m.id) });
   }
   // 输出内容认的是"哪个文件、哪一次写的"。刚接上就有的，都算你看过；她手上这一轮写的不算，还没做完呢。你看着的时候、你不在的时候写成的，才是新的
@@ -148,7 +149,7 @@ export function liver({ dir, ui, swap, panel }) {
     for (const { e, d } of rows) if (e === 'step.close' && !d.agentId) (d.blocks ?? []).forEach((b, i, l) => { const to = b.text && spot.get(l[i + 1]?.id); if (to != null && to !== '') said.set(to, { t: rows[to].t, e: 'step.piece', d: { turnId: d.turnId, at: b.at, kind: b.kind, id: null, from: 0, add: b.text } }); });
     return rows.flatMap((r, i) => (said.has(i) ? [said.get(i), r] : [r]));
   }
-  const build = m => { const was = past; past = true; m.text = new Map(); m.crew.clear(); m.rest = 'idle'; m.tr = translator(e => route(m, e), { root: m.root, repo: m.repo, busy: m.now === 'busy', ...Object.fromEntries(['pic', 'media'].map(k => [k, (f, at) => `/${k}?p=${encodeURIComponent(f)}${at ? '&t=' + at : ''}`])) }); for (const r of inOrder(m.rows)) { m.before?.(r); feed(m, r); } past = was; m.met = true; m.mine = null; };
+  const build = m => { const was = past; past = true; m.text = new Map(); m.crew.clear(); m.rest = 'idle'; m.held = false; m.tr = translator(e => route(m, e), { root: m.root, repo: m.repo, busy: m.now === 'busy', ...Object.fromEntries(['pic', 'media'].map(k => [k, (f, at) => `/${k}?p=${encodeURIComponent(f)}${at ? '&t=' + at : ''}`])) }); for (const r of inOrder(m.rows)) { m.before?.(r); feed(m, r); } past = was; m.met = true; m.mine = null; };
 
   // ---- 演 ----
   const folder = m => String(m.root).split(/[\\/]/).pop() || zh`会话`, nameOf = m => (cardOf(m) ?? m.row)?.title || m.title || folder(m) + (m.first && [...rooms.values()].some(x => x !== m && !x.title && x.root === m.root) ? ` · ${m.first}` : '');      // 客户端没给标题，就写项目文件夹的名字；同一个文件夹开着好几个，再带上你说的头一句

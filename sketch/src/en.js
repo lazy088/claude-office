@@ -32,7 +32,7 @@ export default {
   '内置浏览器': 'the browser', '终端': 'the terminal', '画图': 'Visualize', '谁|客户端': 'the Claude app', '谁|连接器': 'a connector', '已使用 {}': 'Used {}', '正在使用 {}': 'Using {}',
 
   // 用时
-  '{}秒': '{}s', '{}分钟 {}秒': '{}m {}s', '{}小时 {}分钟': '{}h {}m',
+  '{}秒': '{}s', '{}分钟 {}秒': '{}m {}s', '{}小时 {}分钟': '{}h {}m', '{}小时 {}分钟 {}秒': '{}h {}m {}s',
 
   // 界面：对话、总览、菜单、提示（ui.js）
   '进行中': 'In progress', '已完成': 'Completed', '等待你': 'Needs you', '未查看': 'Unread', '未知': 'Unknown', '体力用完': 'Out of stamina', '未开始': 'Not started', '消息': 'Message', '等待回答': 'Needs your input',

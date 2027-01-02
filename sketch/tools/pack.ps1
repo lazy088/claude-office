@@ -1,7 +1,7 @@
 ﻿# 打成给别人下载的压缩包：里面有程序、网页、三维库、字体、主角的模型和小模组，解压、双击就能玩。
 # 用法：powershell -ExecutionPolicy Bypass -File sketch\tools\pack.ps1   出来的包在 dist 文件夹里
 # 只用 Windows 自带的东西，不用另外装。工具和测试不进包；sketch\tools\pack 里的文件放到包的最外层。
-param([string]$Name = 'Claude Office', [string]$Version = '0.2.0', [string]$Out)
+param([string]$Name = 'Claude Office', [string]$Version = '0.3.0', [string]$Out)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $sketch = Split-Path $PSScriptRoot -Parent; $root = Split-Path $sketch -Parent

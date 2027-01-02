@@ -42,6 +42,13 @@ export function rowOf(t) {
 const endOf = r => (r.kind === 'agent' && !r.end ? { stop: 'stop', fail: 'fail' }[r.state] ?? '' : r.end ?? (r.ok === false ? 'fail' : ''));
 // 你引着原话回她的时候，引的那几行开头是">"。只留你自己写的；整句都是引的，就原样
 export const unquote = s => String(s ?? '').replace(/^>[^\n]*\n?/gm, '').trim() || String(s ?? '');
+// 反斜杠后面跟着标点，是 Markdown 的规矩："这个标点照原样显示"；跟着换行，是"在这儿换行"。hide 先把标点换成记号藏起来，别的规矩就认不到它，unhide 最后再放回去。
+// 代码一个字不动；链接和图里指着这台电脑的路径也整段不动，Windows 就是拿反斜杠隔开文件夹的
+const MARK = '!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~', HIDE = /(`{1,20}).+?\1|\]\((?!https?:)[^()\n]{0,1000}(?:\([^()\n]{0,300}\)[^()\n]{0,300}){0,6}\)|\\([!-\/:-@\[-`{-~])|\\(?=\n)/g;
+export const hide = s => String(s ?? '').replace(/[\uFDD0-\uFDEF]/g, '').replace(HIDE, (m, q, mark) => (mark ? String.fromCharCode(0xFDD0 + MARK.indexOf(mark)) : m === '\\' ? '' : m));
+export const unhide = (s, as = c => c) => s.replace(/[\uFDD0-\uFDEF]/g, c => as(MARK[c.charCodeAt(0) - 0xFDD0]));
+// 兜底：写法太怪、认不出来的链接会照原样显示，里头的用户名换成 ~
+export const veil = s => s.replace(/(\]\(\s{0,9}(?:<|&lt;|"|&quot;|file:|[\\/?\uFDD0-\uFDEF]){0,9})[A-Za-z]:?[\\/\uFDD0-\uFDEF]+Users[\\/\uFDD0-\uFDEF]+[^\\/\n)<\uFDD0-\uFDEF]+/gi, '$1~');
 export const END = { fail: zh`失败`, stop: zh`已停止`, deny: zh`已拒绝`, no: zh`未批准`, ask: zh`需要批准` }, ASK = { none: zh`已跳过`, miss: zh`未回答` };      // no：计划没通过。「拟」：没通过、要批准、跳过、没答
 
 // 单独一行：动词＋对象。命令和子智能体有说明的，整行就是那句说明；没做成的，动词还是"正在……"
@@ -112,10 +119,14 @@ export function fold(l, rest) {
   if (out.length > 4 + top) { const rest = out.splice(3 + top); out.push({ s: zh`还有 ${rest.reduce((n, x) => n + x.n, 0)} 项操作` }); } if (ev('compact').length) out.push({ s: TIDY });      // 四段以内全写，再多就收起来；提交、推送不占这四段，压缩那句总留着
   const on = rest ? tools.filter(r => r.state === 'run').length : 0; return { s: out.map((x, i) => (i ? low(x.s) : x.s)).join(', ') + (!alone && bad ? ', ' + zh`${bad} 个失败` : '') + (on ? ', ' + zh`${on} 个仍在运行` : ''), end: one ? endOf(one) : '', ...count(tools) };
 }
-// 还没收尾的一组：只写眼下这一件"正在……"。两件之间的空当，接着写上一件；run 是她手上正在做的几件，wait：停下来等你批准
-export function doing(l, run) {
-  const r = run[0] ?? l.findLast(x => !EVENT.has(x.kind)), many1 = run.length > 1 && run.every(x => x.kind === 'agent'); return { s: many1 ? zh`正在运行 ${run.length} 个子智能体` : r ? say({ ...r, end: '', state: r.kind === 'flow' ? 'run' : undefined }, true) : '', sec: run[0]?.sec ?? 0, wait: !!run[0]?.wait };
+export const LULL = 2.65;      // 手上空了这么多秒，就当她在想
+// 还没收尾的一组：只写眼下这一件"正在……"。手上空了（free：空了几秒）先接着写上一件，过了 LULL 还没接着干，就换成"思考中"。客户端也是这么数时间的，不看她是不是真在想。
+// 例外也照客户端：总共只有一件、后面又带着名字的（"正在读取 a.ts"），一直不换。run 是她手上正在做的几件，wait：停下来等你批准
+export function doing(l, run, free) {
+  if (!run.length && free > LULL) { const one = items(l); if (one.length !== 1 || !line(one[0]).o) return { s: zh`思考中` }; } const r = run[0] ?? l.findLast(x => !EVENT.has(x.kind)), many1 = run.length > 1 && run.every(x => x.kind === 'agent'); return { s: many1 ? zh`正在运行 ${run.length} 个子智能体` : r ? say({ ...r, end: '', state: r.kind === 'flow' ? 'run' : undefined }, true) : '', wait: !!run[0]?.wait };
 }
+// 那一行后面的秒数：这一轮忙了多久，不是这一件多久。满两秒才写，后一位不补零（38秒、1分钟 4秒），都和客户端一样
+export const clock = sec => { const s = Math.floor(sec), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return !(s >= 2) ? '' : h ? zh`${h}小时 ${m}分钟 ${s % 60}秒` : m ? zh`${m}分钟 ${s % 60}秒` : zh`${s}秒`; };
 // 后台命令有结果了，前后又没有挨着的操作：单独一行，数字在前。bad 是要写成红字的那一段
 export function told(l) {
   if (l.some(r => r.kind !== 'bg')) return fold(l); if (l.length === 1) { const { v, o } = line(l[0]), bad = l[0].state === 'fail' ? zh.of('尾')`失败` : ''; return { s: bad ? v.slice(0, -bad.length) : v, bad, more: o }; } const n = s => l.filter(r => (r.state ?? 'done') === s).length, word = l.every(r => r.of === l[0].of) ? TASK[l[0].of] ?? TASK.cmd : ANY, p = [['done', zh.of('尾')`已完成`], ['fail', zh.of('尾')`失败`], ['stop', zh.of('尾')`已停止`]].filter(([s]) => n(s)); const seg = p.map(([s, w], i) => ({ s, t: i ? zh`${n(s)} 个${w}` : zh`${n(s)} 个${word}${w}` })), at = seg.findIndex(x => x.s === 'fail'), text = x => x.map(y => y.t).join(', '); return at < 0 ? { s: text(seg) } : { s: text(seg.slice(0, at)) + (at ? ', ' : ''), bad: seg[at].t, rest: seg[at + 1] ? ', ' + text(seg.slice(at + 1)) : '' };
